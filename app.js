@@ -185,7 +185,11 @@
   const deckR = () => {
     const a = $('deal').getBoundingClientRect(),
       b = stageEl.getBoundingClientRect();
-    return { x: a.left + a.width / 2 - b.left, y: a.top - b.top + a.height * 0.52, w: a.width };
+    return {
+      x: a.left + a.width / 2 - b.left,
+      y: a.top - b.top + a.height * (port() && G.H < 600 ? 0.41 : 0.45),
+      w: a.width,
+    };
   };
   function pose(tt, dt) {
     now = tt;
