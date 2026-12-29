@@ -68,7 +68,9 @@
   const load = () => {
     try {
       const h = JSON.parse(localStorage.getItem(HK));
-      return Array.isArray(h) ? h : [];
+      return Array.isArray(h)
+        ? h.filter((r) => SPREAD[r?.sp]?.p.length === (r?.picks?.length ?? -1) && r.picks.every((p) => DECK[p?.[0]])) // 坏的只跳过那一条
+        : [];
     } catch {
       return [];
     }
@@ -77,7 +79,7 @@
     if (!S.t) return;
     const r = { t: S.t, q: S.q, sp: S.sp, picks: S.picks, ai: S.ai, chat: S.chat };
     try {
-      localStorage.setItem(HK, JSON.stringify([r, ...load().filter((x) => x.t !== S.t)].slice(0, 30)));
+      localStorage.setItem(HK, JSON.stringify([r, ...load().filter((x) => x.t !== S.t)].sort((a, b) => b.t - a.t).slice(0, 30)));
     } catch {}
   };
   const need = () => SPREAD[S.sp].p.length,
@@ -119,9 +121,8 @@
       .map((x) => x.trim())
       .filter(Boolean);
   const num = (n) => '零一两三四五'[n] || n; // 只用在“张”前面，所以是“两”
-  function local() {
-    const p = S.picks,
-      c = p.map((x) => DECK[x[0]]),
+  function local(p = S.picks) {
+    const c = p.map((x) => DECK[x[0]]),
       r = p.filter((x) => x[1]).length,
       n = p.length,
       big = c.filter((x) => x.major != null).length,
@@ -547,7 +548,7 @@
       for (const i in c.v) c.v[i] = 0;
       Object.assign(t, c.p);
       c.shade = 0;
-      if (F.h < 1) return;
+      if (F.h < 1 || G.cards.some((c) => c.leave)) return; // 桌上原来的牌也要先滑走
       c.fresh = false;
     }
     let x = wx(r.x),
@@ -888,7 +889,8 @@
     });
     if (G) G.dim = 0;
   }
-  function reset() {
+  // 放下手头的一切：翻到一半的牌、没写完的解读、放大的牌
+  function quit() {
     Mo = null;
     Au.moment(false);
     document.body.classList.remove('moment');
@@ -899,10 +901,13 @@
     busy = false;
     setZoom(-1);
     clearCards(true);
-    S = { ...S, q: $('q').value.trim(), picks: [], taken: [], open: [], ai: '', chat: [], t: 0 };
     spin = {};
     say = '';
     $('msg').textContent = '';
+  }
+  function reset() {
+    quit();
+    S = { ...S, q: $('q').value.trim(), picks: [], taken: [], open: [], ai: '', chat: [], t: 0 };
     scrollTo({ top: 0 });
     go('ask');
   }
@@ -1515,8 +1520,10 @@
   $('again').onclick = reset;
   // 旧记录没有翻牌状态，一律当作已翻开
   function restore() {
-    clearCards(false);
-    if (S.taken.length !== S.picks.length) S.taken = S.picks.map((_, i) => i);
+    if (S.taken.length !== S.picks.length) {
+      const free = G ? G.cards.filter((c) => !c.leave).map((c) => c.i) : [...Array(78).keys()];
+      S.taken = free.slice(0, S.picks.length);
+    }
     spin = {};
     S.picks.forEach((p, k) => {
       spin[k] = { a: S.open[k] ? 0 : PI };
@@ -1530,48 +1537,113 @@
       }
     });
   }
+  // —— 记录
+  const day = (t) => {
+    const d = new Date(t),
+      n = new Date(),
+      ago = Math.round((new Date(n).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
+    return ago === 0
+      ? '今天'
+      : ago === 1
+        ? '昨天'
+        : (d.getFullYear() === n.getFullYear() ? '' : d.getFullYear() + '年') + `${d.getMonth() + 1}月${d.getDate()}日`;
+  };
+  const mini = new Map(); // 缩小的牌面，画一次就留着，原图用完即放
+  const thumb = (id) => {
+    if (!mini.has(id))
+      mini.set(
+        id,
+        pic(id).then((i) => {
+          const c = document.createElement('canvas');
+          c.width = 180;
+          c.height = 300;
+          const x = c.getContext('2d');
+          x.imageSmoothingQuality = 'high';
+          x.drawImage(i, 0, 0, 180, 300);
+          return c.toDataURL('image/jpeg', 0.86);
+        }),
+      );
+    mini.get(id).catch(() => mini.delete(id));
+    return mini.get(id);
+  };
+  // 滚到哪里才读哪里的牌面
+  const seen = new IntersectionObserver(
+    (L) =>
+      L.forEach((e) => {
+        if (!e.isIntersecting) return;
+        seen.unobserve(e.target);
+        thumb(+e.target.dataset.id).then(
+          (u) => {
+            e.target.style.backgroundImage = `url(${u})`;
+            e.target.classList.add('in');
+          },
+          () => {},
+        );
+      }),
+    { root: $('hist'), rootMargin: '240px' },
+  );
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
+  function replay(r) {
+    $('dlg').close();
+    if (ph === 'read' && S.t === r.t) {
+      setZoom(-1);
+      scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+      return;
+    }
+    quit();
+    S = { ...S, ...r, ai: r.ai || '', taken: [], open: r.picks.map(() => 1), chat: r.chat || [] };
+    $('q').value = S.q;
+    $('slots').replaceChildren();
+    $('verdict').dataset.v = '';
+    restore();
+    go('read');
+    scrollTo(0, 0);
+  }
+  const record = (r) => {
+    const b = el('button', 'rec'),
+      f = el('span', 'fanlet n' + r.picks.length),
+      x = el('span', 'txt'),
+      cur = ph === 'read' && S.t === r.t,
+      names = r.picks.map((p) => DECK[p[0]].name + (p[1] ? '逆位' : '')).join('、'),
+      time = new Date(r.t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }),
+      v = el('strong', '');
+    r.picks.forEach((p, k) => {
+      const c = el('i', p[1] ? 'dn' : '');
+      c.style.setProperty('--k', k - (r.picks.length - 1) / 2);
+      const m = el('em', '');
+      m.dataset.id = p[0];
+      c.append(m);
+      f.append(c);
+      seen.observe(m);
+    });
+    phrase(v, (r.ai || '').split('\n').find((l) => l.trim())?.trim() || local(r.picks).v);
+    x.append(
+      el('small', 'when', `${day(r.t)} ${time}　${SPREAD[r.sp].n}`),
+      el('span', r.q ? 'ques' : 'ques none', r.q || '没有写问题'),
+      v,
+      el('small', 'names', names),
+    );
+    if (cur) {
+      b.classList.add('cur');
+      b.setAttribute('aria-current', 'true');
+      x.firstChild.append(el('span', 'now', '正在看'));
+    }
+    b.append(f, x);
+    b.onclick = () => replay(r);
+    return b;
+  };
   $('openHist').onclick = () => {
     const h = load();
-    $('hist').replaceChildren(
-      ...(h.length
-        ? h.map((r) => {
-            const b = document.createElement('button'),
-              s = document.createElement('small');
-            b.textContent = r.q || '没有写问题';
-            s.textContent =
-              new Date(r.t).toLocaleString('zh-CN', {
-                month: 'long',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              }) +
-              ' · ' +
-              r.picks.map((p) => DECK[p[0]].name + (p[1] ? '逆位' : '')).join('、');
-            b.append(s);
-            b.onclick = () => {
-              clearTimeout(timer);
-              ctl?.abort();
-              ctl = null;
-              busy = false;
-              setZoom(-1);
-              S = { ...S, ...r, taken: [], open: r.picks.map(() => 1), chat: r.chat || [] };
-              $('q').value = S.q;
-              $('msg').textContent = '';
-              $('dlg').close();
-              $('slots').replaceChildren();
-              restore();
-              go('read');
-              scrollTo(0, 0);
-            };
-            return b;
-          })
-        : [
-            Object.assign(document.createElement('p'), {
-              textContent: '还没有记录。抽完一次牌会自动存在这台设备上。',
-            }),
-          ]),
-    );
+    seen.disconnect();
+    $('hist').replaceChildren(...h.map(record));
+    if (!h.length) {
+      const e = el('div', 'empty');
+      e.append(el('strong', '', '还没有记录'), el('p', '', '抽完一次牌，会自动留在这里。'));
+      $('hist').append(e);
+    }
+    $('histTip').textContent = h.length ? '点一条，牌和解读会原样摆回来。' : '';
     $('dlg').showModal();
+    $('hist').scrollTop = 0;
   };
   $('closeHist').onclick = () => $('dlg').close();
   $('dlg').onclick = (e) => {
@@ -1586,6 +1658,7 @@
       $('rev').checked = S.rev;
       $('fq').value = d.fq || '';
       if (S.ai && parts().length < S.picks.length + 2) S.ai = '';
+      clearCards(false);
       restore();
       ph = !S.picks.length ? 'ask' : !done() ? 'draw' : allOpen() ? 'read' : 'open';
     }
