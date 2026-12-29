@@ -102,4 +102,4 @@ All paintings are open-access works marked CC0 / public domain by the museums th
 
 - [three.js](https://threejs.org) r128，MIT，见 `lib/three.min.js`。
 - 马善政毛笔楷书（[Ma Shan Zheng](https://github.com/googlefonts/mashanzheng)），SIL Open Font License 1.1，仓库里是只含页面用字的子集，协议见 `lib/MaShanZheng-OFL.txt`。
-- 思源宋体（Noto Serif SC），SIL Open Font License 1.1，由 Google Fonts 在线加载，未包含在仓库中。
+- 思源宋体（Noto Serif SC），SIL Open Font License 1.1，仓库里是 Medium 字重、只含页面用字的子集，协议见 `lib/NotoSerifSC-OFL.txt`；子集以外的字由 Google Fonts 在线加载。
