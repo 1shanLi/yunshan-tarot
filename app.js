@@ -1107,12 +1107,26 @@
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && zoom >= 0) setZoom(-1);
   });
-  // 浏览器要等第一次点击或按键才许出声
+  // 浏览器要等第一次点击或按键才许出声：屏幕中间放一个喇叭提醒，点它或点别处都算
+  let eared = false;
+  const ear = (v, ring) => {
+    if (v === eared) return;
+    eared = v;
+    document.body.classList.toggle('eared', v);
+    if (v) return show($('ear'), true);
+    $('ear').classList.add('off');
+    setTimeout(() => $('ear').remove(), calm ? 0 : 950);
+    if (!ring) return;
+    Au.bloom(0.05);
+    G?.ring(G.W / 2, G.H / 2, 1);
+  };
   for (const t of ['pointerdown', 'pointerup', 'keydown'])
     addEventListener(
       t,
       (e) => {
-        if (!e.target.closest?.('#snd')) Au.wake();
+        if (e.target.closest?.('#snd')) return ear(false);
+        Au.wake();
+        if (t !== 'pointerdown') ear(false, true);
       },
       { passive: true, capture: true },
     );
@@ -1358,25 +1372,6 @@
   $('dlg').onclick = (e) => {
     if (e.target === $('dlg')) $('dlg').close();
   };
-  // 开场：浏览器要等一次点击才许出声，所以先请人点一下，琴声和画面一起展开
-  let gated = false;
-  const gate = (v) => {
-    gated = v;
-    document.body.classList.toggle('gated', v);
-    if (v) {
-      show($('gate'), true);
-      $('gate').focus({ preventScroll: true });
-    } else setTimeout(() => show($('gate'), false), calm ? 0 : 900);
-    if (G) G.veil = v ? 0.06 : low() ? 0.68 : 0.4;
-  };
-  $('gate').onclick = () => {
-    if (!gated) return;
-    Au.wake();
-    Au.bloom(0.05);
-    G?.ring(px || G.W / 2, py || G.H / 2, 1);
-    gate(false);
-    grow();
-  };
   const start = (d) => {
     if (d?.S) {
       S = { ...S, ...d.S };
@@ -1391,8 +1386,7 @@
     }
     draw();
     grow();
-    if (ph === 'ask' && Au.on && !Au.none) gate(true);
-    else show($('gate'), false);
+    if (ph === 'ask' && Au.on && !Au.none) ear(true);
   };
   window.claude?.hot?.snapshot(() => ({ S, deck, fq: $('fq').value }));
   if (G) G.tick = pose;
