@@ -1358,6 +1358,25 @@
   $('dlg').onclick = (e) => {
     if (e.target === $('dlg')) $('dlg').close();
   };
+  // 开场：浏览器要等一次点击才许出声，所以先请人点一下，琴声和画面一起展开
+  let gated = false;
+  const gate = (v) => {
+    gated = v;
+    document.body.classList.toggle('gated', v);
+    if (v) {
+      show($('gate'), true);
+      $('gate').focus({ preventScroll: true });
+    } else setTimeout(() => show($('gate'), false), calm ? 0 : 900);
+    if (G) G.veil = v ? 0.06 : low() ? 0.68 : 0.4;
+  };
+  $('gate').onclick = () => {
+    if (!gated) return;
+    Au.wake();
+    Au.bloom(0.05);
+    G?.ring(px || G.W / 2, py || G.H / 2, 1);
+    gate(false);
+    grow();
+  };
   const start = (d) => {
     if (d?.S) {
       S = { ...S, ...d.S };
@@ -1372,6 +1391,8 @@
     }
     draw();
     grow();
+    if (ph === 'ask' && Au.on && !Au.none) gate(true);
+    else show($('gate'), false);
   };
   window.claude?.hot?.snapshot(() => ({ S, deck, fq: $('fq').value }));
   if (G) G.tick = pose;

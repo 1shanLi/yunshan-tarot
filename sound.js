@@ -57,6 +57,7 @@ function makeSound() {
     loading = null,
     last = 0,
     woke = -1e9,
+    up = false,
     mo = false;
   const g = (v, to) => {
     const n = ac.createGain();
@@ -68,7 +69,7 @@ function makeSound() {
     p.cancelScheduledValues(at);
     p.setTargetAtTime(v, at, Math.max(0.005, t / 3));
   };
-  // 素材在打开页面后就开始下载，解码要等第一次点击；失败会再试两次
+  // 素材在打开页面后就下载并解码好，第一次点击时立刻能响；失败会再试两次
   const raw = {};
   const script = (n) =>
     new Promise((ok, no) => {
@@ -100,7 +101,6 @@ function makeSound() {
       return new Promise((ok, no) => ac.decodeAudioData(a.buffer, ok, no));
     });
   const FILES = ['drum', 'bell', 'qin', 'bed'];
-  if (on) setTimeout(() => FILES.forEach((n) => fetchRaw(n).catch(nop)), 600);
   const noise = (sec, f) => {
     const n = Math.floor(sec * ac.sampleRate),
       b = ac.createBuffer(1, n, ac.sampleRate),
@@ -264,7 +264,7 @@ function makeSound() {
   const got = (n, b) => {
     B[n] = b;
     if (n === 'drum') B.dh = head(b);
-    if (n === 'qin') next = Math.max(next, ac.currentTime + 0.3);
+    if (n === 'qin') next = Math.max(next, ac.currentTime + 0.05);
     if (n === 'bed') {
       const s = ac.createBufferSource();
       s.buffer = b;
@@ -275,9 +275,8 @@ function makeSound() {
       s.start(0, 1);
     }
   };
-  function wake() {
-    if (!on || (ac && ac.state === 'running' && loading)) return;
-    unmute();
+  function prep() {
+    if (!on) return;
     if (!ac)
       try {
         build();
@@ -285,19 +284,28 @@ function makeSound() {
         ac = null;
         return;
       }
-    if (ac.state !== 'running') {
-      woke = performance.now();
-      ac.resume?.()?.catch?.(nop);
-    }
     if (!loading) {
       loading = Promise.all(FILES.filter((n) => !B[n]).map((n) => load(n).then((b) => got(n, b)))).catch(
         () => (loading = null),
       );
       clearInterval(timer);
-      timer = setInterval(step, 250);
+      timer = setInterval(step, 120);
     }
-    ramp(M.out.gain, 0.9, 0.5);
+  }
+  setTimeout(prep, 60);
+  function wake() {
+    if (!on || (up && ac.state === 'running' && loading)) return;
+    unmute();
+    prep();
+    if (!ac) return;
+    if (ac.state !== 'running') {
+      woke = performance.now();
+      ac.resume?.()?.then?.(step, nop);
+    }
+    up = true;
+    ramp(M.out.gain, 0.9, 0.25);
     mix();
+    step();
   }
   // 各阶段的音乐：琴声一直在，抽牌时退后一些，翻牌时压到很远
   const mix = () => {
@@ -318,7 +326,7 @@ function makeSound() {
     );
   };
   function step() {
-    if (!B.qin || !on || ac.state !== 'running' || document.hidden) return;
+    if (!B.qin || !on || !up || ac.state !== 'running' || document.hidden) return;
     if (cur && ac.currentTime > cur.end) cur = null;
     if (mo || cur || ac.currentTime < next) return;
     const [a, b] = SEG[seg % SEG.length];
@@ -377,6 +385,7 @@ function makeSound() {
       } catch {}
       if (on) wake();
       else if (ac) {
+        up = false;
         ramp(M.out.gain, 0, 0.5);
         hush(0.4);
         next = ac.currentTime + 2;

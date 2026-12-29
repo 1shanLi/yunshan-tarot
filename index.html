@@ -138,10 +138,15 @@ dialog .bar{display:flex;justify-content:space-between;align-items:center;gap:16
  #mom{left:46%;justify-content:center;padding:0 24px}#zp{left:46%;right:24px}#zp h3{font-size:36px}#zp p{margin:4px 0 12px;font-size:17px;max-height:34svh;overflow:auto}
 }
 @media(max-height:760px) and (min-width:760px),(max-height:620px){.eg{display:none}}
+#gate{position:fixed;inset:0;z-index:6;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:19svh;gap:14px;opacity:0;pointer-events:none;transform:scale(1.04);transition:opacity .8s,transform .9s}#gate:focus-visible{outline:none}
+.gated #gate{opacity:1;pointer-events:auto;transform:none}#gate b{font:400 clamp(64px,11vw,132px)/1.1 var(--brush);animation:ink 1.6s ease-out both}#gate span{font-size:16px;letter-spacing:.12em;color:#33332f;animation:late 1s 1s ease-out backwards}
+#askView,claude-header{transition:opacity .9s .15s}.gated #askView,.gated claude-header{opacity:0;pointer-events:none;transition:none}
+@media(max-height:480px) and (orientation:landscape){#gate{padding:0 268px 0 16px;justify-content:center}#gate b{font-size:clamp(56px,10vw,84px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <claude-header><b>云山塔罗</b><button id="again" aria-label="重新抽" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4h-4"/></svg><span>重新抽</span></button><button id="snd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>关声音</span></button><button id="openHist" aria-label="记录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h12v15H6zM9 9h6M9 12.5h6M9 16h3.5"/></svg><span>记录</span></button></claude-header>
 <canvas id="gl" aria-hidden="true"></canvas>
+<button id="gate"><b>云山塔罗</b><span>点一下，琴声起</span></button>
 <main>
  <div id="stage">
   <div id="mom" aria-live="polite"><p id="mp"></p><h2 id="mn"></h2><p id="mt"></p></div>
