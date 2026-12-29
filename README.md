@@ -39,6 +39,8 @@ python3 -m http.server 8000
 
 解读是写好的固定文案：每张牌的正位和逆位各有一句，再按牌阵给出结论和一件现在能做的事。文案都在 [`cards.js`](cards.js) 里，可以直接改。
 
+每句解读都标了一个倾向：顺、阻、转、等。标的是这句话的意思，不是正逆位，所以“最坏的那晚过去了”虽是逆位，也算“转”。三张牌的结论看“现在”到“去向”怎么走，五张二选一的结论直接比较两个选项。改解读时，把后面的倾向一起改掉；结论的句子在 `app.js` 的 `FLOW`、`SIDE` 和 `SAME` 里。
+
 毛笔字体只打包了页面用到的字。改文案时如果加了新字，用 [fonttools](https://github.com/fonttools/fonttools) 和[完整字体](https://fonts.google.com/specimen/Ma+Shan+Zheng)重新生成一次：
 
 ```bash
