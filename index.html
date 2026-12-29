@@ -82,13 +82,16 @@ claude-header svg{display:none;width:22px;height:22px;fill:none;stroke:currentCo
 .slot b.in{animation:ink .8s ease-out both}
 .opt{color:#33332f}
 /* 字压在山上时，身后垫一小片雾，不给字描边 */
-.asked,.sum,.opt,.eg,#q,.slot small,.slot b,#hint,#cue{text-shadow:0 0 3px rgb(var(--fog)/.9),0 0 9px rgb(var(--fog)/.9)}
-.slot small,.slot b.in,#hint:not(:empty),#cue{background:var(--mist) center/100% 100% no-repeat}
+.asked,.sum,.opt,.eg,#q,.slot small,.slot b,#hint,#cue,#swap{text-shadow:0 0 3px rgb(var(--fog)/.9),0 0 9px rgb(var(--fog)/.9)}
+.slot small,.slot b.in,#hint:not(:empty),#cue,#swap{background:var(--mist) center/100% 100% no-repeat}
 .slot small{color:#33332f}
-@keyframes late{from{opacity:0}}@keyframes late2{from{opacity:0}}[data-ph=draw] .slots,[data-ph=draw] #hint,[data-ph=draw] .asked{animation:late .6s 1.5s ease-out backwards}
+@keyframes late{from{opacity:0}}@keyframes late2{from{opacity:0}}[data-ph=draw] .slots,[data-ph=draw] #hint,[data-ph=draw] .asked{animation:late .6s 1.5s ease-out backwards}.again[data-ph=draw] .slots,.again[data-ph=draw] #hint,.again[data-ph=draw] .asked{animation:late .5s .3s ease-out backwards}
 #hint{letter-spacing:.05em;min-height:1.8em;padding:6px 44px}
 #hint.say{font-size:var(--lead);max-width:26em}
 #fan{position:absolute;inset:auto 0 0;height:30svh;outline-offset:-6px;cursor:grab;touch-action:none}
+#swap{font-size:15px;letter-spacing:.08em;padding:0 34px 0 calc(34px + .08em);color:#33332f;text-decoration:underline;text-underline-offset:6px;text-decoration-color:#a9a9a4;animation:late .6s 1.9s ease-out backwards}.swapping #swap{animation:none}
+.slot small,#hint{transition:opacity .3s}.aloft .slot small,.aloft #hint{opacity:0!important;transition-duration:.12s}
+[data-ph=draw] .slot.full,.swapping .slot{cursor:pointer}
 #cue{letter-spacing:.1em;padding:0 34px 0 calc(34px + .1em);color:#33332f;text-decoration:underline;text-underline-offset:6px;text-decoration-color:#a9a9a4}
 #zoom{position:absolute;inset:0;height:100svh;z-index:2;pointer-events:none}
 #zp{pointer-events:auto;position:absolute;left:54%;right:max(24px,7vw);top:50%;transform:translateY(-50%);text-align:left;user-select:text;-webkit-user-select:text}
@@ -160,7 +163,7 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
  #askView{display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto auto auto;align-content:center;justify-items:center;gap:10px 12px;padding:0}#askView h1{font-size:44px}
  #deal{grid-column:2;grid-row:1/4;margin:0;width:168px;height:calc(100svh - 64px);padding-bottom:8px}
  [data-ph=draw] .asked,[data-ph=read] .asked,[data-ph=draw] #hint{display:none!important}#table{padding-top:0;gap:6px}.verdict{font-size:32px}.sum{font-size:14px}#head{gap:2px}
- .slots,.slots.n1,.slots.n5{--s:min(20svh,13vw)}[data-ph=read] .slots,[data-ph=read] .n1,[data-ph=read] .n5{--s:min(22svh,13vw)}.slot i{margin-bottom:9px}.slot b{font-size:16px}.n5 b{font-size:14px;margin-inline:-6px}.slot small::before{margin:-8px auto 2px}
+ #swap{position:absolute;right:12px;bottom:4px}.slots,.slots.n1,.slots.n5{--s:min(20svh,13vw)}[data-ph=read] .slots,[data-ph=read] .n1,[data-ph=read] .n5{--s:min(22svh,13vw)}.slot i{margin-bottom:9px}.slot b{font-size:16px}.n5 b{font-size:14px;margin-inline:-6px}.slot small::before{margin:-8px auto 2px}
  #mom{left:46%;justify-content:center;padding:0 24px}#zp{left:46%;right:24px}#zp h3{font-size:36px}#zp p{margin:4px 0 12px;font-size:17px;max-height:34svh;overflow:auto}
 }
 @media(max-height:760px) and (min-width:760px),(max-height:620px){.eg{display:none}}
@@ -197,6 +200,7 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
    <div id="head" hidden><h2 class="verdict" id="verdict"></h2><p class="sum" id="sum"></p></div></div>
    <div class="slots" id="slots"></div>
    <div class="bot"><p id="hint" aria-live="polite"></p>
+   <button id="swap" hidden></button>
    <button class="btn" id="plain" hidden>抽一张</button>
    <button id="cue" hidden>看解读</button></div>
    <div id="fan" tabindex="0" role="application" aria-label="78 张牌。左右方向键选牌，回车抽出。" hidden></div>
@@ -218,8 +222,8 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
 <dialog id="dlg" aria-labelledby="dh"><div class="bar"><h2 id="dh">抽牌记录</h2><button id="closeHist">关闭</button></div><p id="histTip"></p><div id="hist"></div><p id="histNote">只存在这个浏览器里，不会上传。最多留三十次。</p></dialog>
 <!-- 几个文件一起改时把 v 加一，免得浏览器缓存里新旧混用 -->
 <script src="lib/three.min.js"></script>
-<script src="cards.js?v=3"></script>
-<script src="stage.js?v=3"></script>
-<script src="sound.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="cards.js?v=4"></script>
+<script src="stage.js?v=4"></script>
+<script src="sound.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body></html>
