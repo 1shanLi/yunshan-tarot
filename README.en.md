@@ -4,6 +4,8 @@
 
 **Draw a card inside a Song dynasty landscape.** All 78 card faces come from Chinese paintings of the Tang to Ming dynasties.
 
+**[Play it online →](https://1shanli.github.io/yunshan-tarot/)**
+
 ![Three cards turned over](docs/read.jpg)
 
 Write down a question, shuffle, pull one, three or five cards from the fan, and turn them over one at a time. The background is Mi Youren's *Cloudy Mountains* (1130). As a card turns, ink floods the paper and day becomes night.

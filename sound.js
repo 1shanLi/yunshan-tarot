@@ -3,7 +3,7 @@ function makeSound() {
   const AC = window.AudioContext || window.webkitAudioContext;
   let on = true;
   try {
-    on = localStorage.getItem('zhiyan-tarot-snd') !== '0';
+    on = localStorage.getItem('yunshan-tarot-snd') !== '0';
   } catch {}
   const nop = () => {};
   if (!AC)
@@ -55,8 +55,8 @@ function makeSound() {
     timer = 0,
     ten = null,
     loading = null,
-    ready = false,
     last = 0,
+    woke = -1e9,
     mo = false;
   const g = (v, to) => {
     const n = ac.createGain();
@@ -68,7 +68,9 @@ function makeSound() {
     p.cancelScheduledValues(at);
     p.setTargetAtTime(v, at, Math.max(0.005, t / 3));
   };
-  const load = (n) =>
+  // 素材在打开页面后就开始下载，解码要等第一次点击；失败会再试两次
+  const raw = {};
+  const script = (n) =>
     new Promise((ok, no) => {
       if (window.INK?.[n]) return ok(INK[n]);
       const s = document.createElement('script');
@@ -76,12 +78,29 @@ function makeSound() {
       s.onload = () => ok(INK[n]);
       s.onerror = no;
       document.head.append(s);
-    }).then((b) => {
+    });
+  const fetchRaw = (n) =>
+    (raw[n] ||= (async () => {
+      for (let i = 0; ; i++)
+        try {
+          return await script(n);
+        } catch (e) {
+          if (i === 2) {
+            raw[n] = null;
+            throw e;
+          }
+          await new Promise((r) => setTimeout(r, 700 * (i + 1)));
+        }
+    })());
+  const load = (n) =>
+    fetchRaw(n).then((b) => {
       const s = atob(b),
         a = new Uint8Array(s.length);
       for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
       return new Promise((ok, no) => ac.decodeAudioData(a.buffer, ok, no));
     });
+  const FILES = ['drum', 'bell', 'qin', 'bed'];
+  if (on) setTimeout(() => FILES.forEach((n) => fetchRaw(n).catch(nop)), 600);
   const noise = (sec, f) => {
     const n = Math.floor(sec * ac.sampleRate),
       b = ac.createBuffer(1, n, ac.sampleRate),
@@ -90,7 +109,7 @@ function makeSound() {
     return b;
   };
   function build() {
-    ac = new AC({ latencyHint: 'interactive' });
+    ac = new AC({ latencyHint: 'balanced' });
     const lim = ac.createDynamicsCompressor();
     lim.threshold.value = -7;
     lim.knee.value = 5;
@@ -121,14 +140,28 @@ function makeSound() {
     M.lp.Q.value = 0.3;
     M.lp.connect(M.out);
     M.qin = g(0.78, M.lp);
-    g(0.34, M.rev);
+    M.note = g(0.9, M.lp);
     M.qs = g(0.3, M.rev);
     M.qin.connect(M.qs);
+    M.note.connect(M.qs);
     M.bed = g(0, M.lp);
-    M.sfx = g(0.8, M.out);
-    M.ss = g(0.22, M.rev);
+    M.sfx = g(1.5, M.out);
+    M.ss = g(0.15, M.rev);
     M.sfx.connect(M.ss);
     M.hitb = g(1, M.out);
+    // 手机喇叭放不出鼓的低频：从鼓声里推出一层泛音，小喇叭也听得见
+    const sh = ac.createWaveShaper(),
+      hp = ac.createBiquadFilter(),
+      tp = ac.createBiquadFilter();
+    sh.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 7));
+    hp.type = 'highpass';
+    hp.frequency.value = 260;
+    tp.type = 'lowpass';
+    tp.frequency.value = 1500;
+    M.hitb.connect(sh);
+    sh.connect(hp);
+    hp.connect(tp);
+    tp.connect(g(0.55, M.out));
     B.tick = noise(0.03, (u, t) => Math.exp(-t / 0.0035));
     B.swish = noise(1.8, () => 1);
     window.__snd = {
@@ -198,8 +231,53 @@ function makeSound() {
       if (Math.abs(d[i]) > 0.02) return Math.max(0, i / b.sampleRate - 0.002);
     return 0;
   };
+  // iPhone 的静音键默认会连网页声音一起关掉；有声音开关的页面按“播放媒体”处理
+  let hush0 = null;
+  const unmute = () => {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      else if (/iP(hone|ad|od)/.test(navigator.userAgent)) {
+        if (!hush0) {
+          const n = 4000,
+            w = new DataView(new ArrayBuffer(44 + n)),
+            t = (o, x) => [...x].forEach((c, i) => w.setUint8(o + i, c.charCodeAt(0)));
+          t(0, 'RIFF');
+          w.setUint32(4, 36 + n, true);
+          t(8, 'WAVEfmt ');
+          w.setUint32(16, 16, true);
+          w.setUint16(20, 1, true);
+          w.setUint16(22, 1, true);
+          w.setUint32(24, 8000, true);
+          w.setUint32(28, 8000, true);
+          w.setUint16(32, 1, true);
+          w.setUint16(34, 8, true);
+          t(36, 'data');
+          w.setUint32(40, n, true);
+          for (let i = 0; i < n; i++) w.setUint8(44 + i, 128);
+          hush0 = new Audio(URL.createObjectURL(new Blob([w], { type: 'audio/wav' })));
+          hush0.loop = true;
+        }
+        hush0.play().catch(nop);
+      }
+    } catch {}
+  };
+  const got = (n, b) => {
+    B[n] = b;
+    if (n === 'drum') B.dh = head(b);
+    if (n === 'qin') next = Math.max(next, ac.currentTime + 0.3);
+    if (n === 'bed') {
+      const s = ac.createBufferSource();
+      s.buffer = b;
+      s.loop = true;
+      s.loopStart = 1;
+      s.loopEnd = 33;
+      s.connect(M.bed);
+      s.start(0, 1);
+    }
+  };
   function wake() {
     if (!on || (ac && ac.state === 'running' && loading)) return;
+    unmute();
     if (!ac)
       try {
         build();
@@ -207,39 +285,21 @@ function makeSound() {
         ac = null;
         return;
       }
-    ac.resume?.();
-    if (!loading)
-      loading = Promise.all(
-        ['drum', 'bell', 'bed', 'qin'].map((n) =>
-          load(n).then((b) => {
-            B[n] = b;
-            if (n === 'drum') B.dh = head(b);
-            if (n === 'bed') {
-              const s = ac.createBufferSource();
-              s.buffer = b;
-              s.loop = true;
-              s.loopStart = 1;
-              s.loopEnd = 33;
-              s.connect(M.bed);
-              s.start(0, 1);
-            }
-          }),
-        ),
-      ).then(
-        () => {
-          ready = true;
-          next = ac.currentTime + 1.6;
-          clearInterval(timer);
-          timer = setInterval(step, 250);
-        },
-        () => {
-          loading = null;
-        },
+    if (ac.state !== 'running') {
+      woke = performance.now();
+      ac.resume?.()?.catch?.(nop);
+    }
+    if (!loading) {
+      loading = Promise.all(FILES.filter((n) => !B[n]).map((n) => load(n).then((b) => got(n, b)))).catch(
+        () => (loading = null),
       );
-    ramp(M.out.gain, 0.9, 2.4);
+      clearInterval(timer);
+      timer = setInterval(step, 250);
+    }
+    ramp(M.out.gain, 0.9, 0.5);
     mix();
   }
-  // 各阶段的音乐：提问、看结果时有琴；抽牌时只留底声，让位给落牌的琴音
+  // 各阶段的音乐：琴声一直在，抽牌时退后一些，翻牌时压到很远
   const mix = () => {
     if (!ac) return;
     const t = ac.currentTime;
@@ -250,13 +310,17 @@ function makeSound() {
       t,
     );
     ramp(M.lp.frequency, mo ? 420 : 9000, mo ? 1.1 : 2.2, t);
-    ramp(M.qin.gain, mo ? 0.1 : 0.78, mo ? 0.9 : 2, t);
+    ramp(
+      M.qin.gain,
+      mo ? 0.12 : { ask: 0.9, shuffle: 0.5, draw: 0.5, open: 0.65, read: 0.9 }[ph],
+      mo ? 0.9 : 2,
+      t,
+    );
   };
-  const playing = () => ph === 'ask' || ph === 'read';
   function step() {
-    if (!ready || !on || ac.state !== 'running' || document.hidden) return;
+    if (!B.qin || !on || ac.state !== 'running' || document.hidden) return;
     if (cur && ac.currentTime > cur.end) cur = null;
-    if (!playing() || mo || cur || ac.currentTime < next) return;
+    if (mo || cur || ac.currentTime < next) return;
     const [a, b] = SEG[seg % SEG.length];
     cur = play(B.qin, M.qin, {
       off: a,
@@ -267,7 +331,7 @@ function makeSound() {
       fo: 0.9,
     });
     seg++;
-    next = cur.end + (seg % SEG.length ? 2.2 + Math.random() * 2.6 : 9);
+    next = cur.end + (seg % SEG.length ? 0.8 + Math.random() * 1.2 : 3.5);
   }
   const hush = (d) => {
     if (cur) {
@@ -281,7 +345,8 @@ function makeSound() {
       cur = null;
     }
   };
-  const live = () => on && ac && ac.state === 'running';
+  // 点击后唤醒要一瞬间，这期间的声音照样排上，醒来就响
+  const live = () => on && ac && (ac.state === 'running' || performance.now() - woke < 1200);
   const swish = (at, d, f0, f1, v, pan = 0) => {
     const t = ac.currentTime + at,
       f = ac.createBiquadFilter();
@@ -308,7 +373,7 @@ function makeSound() {
     toggle() {
       on = !on;
       try {
-        localStorage.setItem('zhiyan-tarot-snd', on ? '1' : '0');
+        localStorage.setItem('yunshan-tarot-snd', on ? '1' : '0');
       } catch {}
       if (on) wake();
       else if (ac) {
@@ -324,22 +389,14 @@ function makeSound() {
       if (ac) h ? ac.suspend?.() : on && ac.resume?.();
     },
     phase(p) {
-      const was = ph;
       ph = p;
-      if (!ac) return;
-      mix();
-      if (!playing()) hush(1.4);
-      else if (!playingWas(was)) {
-        if (p === 'read') seg = 2;
-        next = ac.currentTime + (p === 'read' ? 1.2 : 2.5);
-      }
+      if (ac) mix();
     },
     moment(v) {
       mo = v;
       if (live()) {
         mix();
-        if (v) hush(1.6);
-        else {
+        if (!v) {
           ramp(ten.o.gain, 0, 0.3);
           ramp(ten.o2.gain, 0, 0.3);
         }
@@ -350,8 +407,8 @@ function makeSound() {
       if (!live()) return;
       const t = ac.currentTime,
         k = a < 0.5 ? Math.pow(a * 2, 1.7) : 0;
-      ten.o.gain.setTargetAtTime(k * 0.085, t, a < 0.5 ? 0.08 : 0.012);
-      ten.o2.gain.setTargetAtTime(a < 0.5 ? 0.05 + k * 0.15 : 0, t, a < 0.5 ? 0.12 : 0.012);
+      ten.o.gain.setTargetAtTime(k * 0.16, t, a < 0.5 ? 0.08 : 0.012);
+      ten.o2.gain.setTargetAtTime(a < 0.5 ? 0.05 + k * 0.18 : 0, t, a < 0.5 ? 0.12 : 0.012);
       ten.f.frequency.setTargetAtTime(110 + k * 620, t, 0.08);
     },
     hit() {
@@ -360,7 +417,7 @@ function makeSound() {
       play(B.drum, M.hitb, { off: B.dh || 0, vol: 1, fi: 0.0008, fo: 0.3 });
     },
     bloom(at = 0.55) {
-      if (live()) play(B.bell, M.sfx, { at, vol: 0.42, fi: 0.002, fo: 0.6 });
+      if (live()) play(B.bell, M.sfx, { at, vol: 0.5, fi: 0.002, fo: 0.6 });
     },
     riffle() {
       if (!live()) return;
@@ -391,7 +448,7 @@ function makeSound() {
     hover() {
       if (!live() || ac.currentTime - last < 0.05) return;
       last = ac.currentTime;
-      tick(0, 0.07, 1.1 + Math.random() * 0.3);
+      tick(0, 0.1, 1.1 + Math.random() * 0.3);
     },
     lift() {
       if (live()) {
@@ -403,11 +460,13 @@ function makeSound() {
       if (!live()) return;
       const [o, d, v] = NOTE[k % NOTE.length];
       tick(0, 0.55, 0.28);
+      // 落牌的琴音响起时，曲子让一让
+      const t = ac.currentTime,
+        v0 = M.qin.gain;
+      ramp(v0, 0.2, 0.25, t);
+      v0.setTargetAtTime(0.5, t + 1.7, 0.6);
       if (B.qin)
-        play(B.qin, M.qin, { off: o, dur: d, rate: RATE * (k === 3 ? 1.5 : 1), vol: v, fi: 0.004, fo: 1 });
+        play(B.qin, M.note, { off: o, dur: d, rate: RATE * (k === 3 ? 1.5 : 1), vol: v, fi: 0.004, fo: 1 });
     },
   };
-  function playingWas(p) {
-    return p === 'ask' || p === 'read';
-  }
 }
