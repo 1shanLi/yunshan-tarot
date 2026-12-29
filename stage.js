@@ -618,18 +618,24 @@ function makeStage(cv, calm) {
       u.glow.value += (c.glow - u.glow.value) * Math.min(1, dt * 10);
       const m = c.m;
       {
-        const was = c.onTop;
-        c.onTop = !!c.top || (!!was && (p.z > 45 || st.dim > 0 || dim.visible));
+        // 正在归位的牌留在最上层，等白幕散了再落下；这时又点开另一张，它就地淡出，沉到白幕后面
+        const was = c.onTop,
+          gone = !!was && !c.top && st.dim > 0;
+        c.fd = calm ? 1 : (c.fd ?? 1) + ((gone ? 0 : 1) - (c.fd ?? 1)) * Math.min(1, dt * 11);
+        c.gone = gone;
+        c.onTop = !!c.top || (gone ? c.fd > 0.05 && !calm : !!was && (p.z > 45 || dim.visible));
         if (c.onTop !== !!was) (c.onTop ? tops : sc).add(m);
         if (c.onTop) hi = Math.max(hi, p.z);
       }
       {
-        const o = c.al ?? 1;
+        const o = (c.al ?? 1) * c.fd;
         u.al.value = o;
         m.material.transparent = o < 0.995;
       }
       m.visible =
-        (c.al ?? 1) > 0.01 && Math.abs(p.y) < H * 0.5 + p.s * 1.7 && Math.abs(p.x) < W * 0.5 + p.s * 1.7;
+        (c.al ?? 1) * c.fd > 0.01 &&
+        Math.abs(p.y) < H * 0.5 + p.s * 1.7 &&
+        Math.abs(p.x) < W * 0.5 + p.s * 1.7;
       m.position.set(p.x, p.y, p.z);
       m.scale.setScalar(p.s);
       m.quaternion.setFromAxisAngle(AX[2], p.rz);
@@ -639,7 +645,7 @@ function makeStage(cv, calm) {
         .multiply(qz.setFromAxisAngle(AX[2], p.sp));
       const s = c.sh,
         a = s.material.uniforms.a;
-      a.value += (c.shade - a.value) * Math.min(1, dt * 6);
+      a.value += ((c.gone ? 0 : c.shade) - a.value) * Math.min(1, dt * (c.gone ? 14 : 6));
       s.visible = a.value > 0.01 && m.visible;
       if (s.visible) {
         const f = Math.max(0, p.z) + 18,
