@@ -17,7 +17,7 @@
 ## 特点
 
 - **古画牌面**：战车是《文姬归汉图》，死神是罗稚川的《古木寒鸦图》，太阳是《九歌图》里的东君。放大一张牌，能看到画意、作者和馆藏。
-- **立体的牌**：牌有厚度、会倾斜，可以点开翻，也可以按住自己慢慢拨过去。
+- **立体的牌**：牌有厚度、有倒角，洗牌、开扇、抽牌都按真牌的走法来，互不穿过。可以点开翻，也可以按住自己慢慢拨过去。
 - **声音**：古琴《秋风词》的录音，翻过侧面的那一刻落一声鼓。
 - **三种牌阵**：单张、三张、五张二选一，可选是否包含逆位。
 - **手机可用**：竖屏和横屏各有布局。
@@ -33,7 +33,7 @@ python3 -m http.server 8000
 
 然后访问 `http://localhost:8000`。
 
-需要支持 WebGL 2 的浏览器才有立体牌和山水；不支持时会自动换成平面版。正文的宋体从 Google Fonts 加载，连不上时用系统宋体，不影响使用。
+需要支持 WebGL 2 的浏览器才有立体牌和山水；不支持时会自动换成平面版。字体都在 `lib/` 里；只有你自己输入的生僻字会去 Google Fonts 找，连不上时用系统宋体，不影响使用。
 
 ## 解读
 
@@ -41,10 +41,10 @@ python3 -m http.server 8000
 
 每句解读都标了一个倾向：顺、阻、转、等。标的是这句话的意思，不是正逆位，所以“最坏的那晚过去了”虽是逆位，也算“转”。三张牌的结论看“现在”到“去向”怎么走，五张二选一的结论直接比较两个选项。改解读时，把后面的倾向一起改掉；结论的句子在 `app.js` 的 `FLOW`、`SIDE` 和 `SAME` 里。
 
-毛笔字体只打包了页面用到的字。改文案时如果加了新字，用 [fonttools](https://github.com/fonttools/fonttools) 和[完整字体](https://fonts.google.com/specimen/Ma+Shan+Zheng)重新生成一次：
+题目用毛笔字，其余的话用宋体，两种字体都只打包了页面用到的字。改文案时如果加了新字，用 [fonttools](https://github.com/fonttools/fonttools) 和完整字体（[马善政毛笔楷书](https://fonts.google.com/specimen/Ma+Shan+Zheng)、[思源宋体](https://fonts.google.com/noto/specimen/Noto+Serif+SC) Medium）重新生成一次：
 
 ```bash
-cat index.html app.js cards.js stage.js > /tmp/chars.txt && pyftsubset MaShanZheng-Regular.ttf --text-file=/tmp/chars.txt --flavor=woff2 --output-file=lib/MaShanZheng-subset.woff2
+cat index.html app.js cards.js stage.js > /tmp/chars.txt && pyftsubset MaShanZheng-Regular.ttf --text-file=/tmp/chars.txt --flavor=woff2 --output-file=lib/MaShanZheng-subset.woff2 && pyftsubset NotoSerifSC-Medium.ttf --text-file=/tmp/chars.txt --unicodes=U+20-7E --flavor=woff2 --output-file=lib/NotoSerifSC-subset.woff2
 ```
 
 代码里还有一个“让 Claude 细读”的入口，只在 claude.ai 的页面环境里出现，自己部署时不会显示。
@@ -59,7 +59,7 @@ cat index.html app.js cards.js stage.js > /tmp/chars.txt && pyftsubset MaShanZhe
 | `sound.js` | 琴、鼓、风和牌声 |
 | `cards.js` | 牌名、解读文案、画的说明 |
 | `ink/` | 牌面、背景和声音素材 |
-| `lib/` | three.js 和毛笔字体 |
+| `lib/` | three.js 和两种字体 |
 
 ## 出处与协议
 
