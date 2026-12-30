@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id),
     el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text }),
     calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
-    small = (id) => `ink/small/${id}.webp?v=1`, // 换过牌面要重新生成小图，见 README
+    small = (id) => `ink/small/${id}.webp?v=2`, // 换过牌面要重新生成小图，见 README
     ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'],
     ROOMS = [
       ['大牌', '二十二张，也叫大阿尔卡那。讲大事和转折。'],
