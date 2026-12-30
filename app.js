@@ -485,7 +485,7 @@
       }),
       gp = Math.max(GAP * fr.s, 1.2 * me),
       L = [],
-      line = S.taken.map((i) => G.cards[i]).find((c) => c.fly && !c.fly.o), // 连点几张时排队出来
+      line = S.taken.map((i) => G.cards[i]).filter((c) => c.fly && !c.fly.o).sort((a, b) => a.fly.n - b.fly.n)[0], // 连点几张时排队出来，先点的先走
       young = airy(); // 前一张走过大半，下一张才动身
     const quiet = drw && F.h === 0 && !young && !line && dn?.pull == null;
     if (!calm) restless(g, fr, tt, dt, drw && F.h === 0 && el > 1.7, quiet && el > 1.5 && (hov >= 0 || dn?.pan));
