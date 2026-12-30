@@ -45,7 +45,7 @@ python3 -m http.server 8000
 题目用毛笔字，其余的话用宋体，两种字体都只打包了页面用到的字。改文案时如果加了新字，用 [fonttools](https://github.com/fonttools/fonttools) 和完整字体（[马善政毛笔楷书](https://fonts.google.com/specimen/Ma+Shan+Zheng)、[思源宋体](https://fonts.google.com/noto/specimen/Noto+Serif+SC) Medium）重新生成一次：
 
 ```bash
-cat index.html app.js cards.js stage.js > /tmp/chars.txt && pyftsubset MaShanZheng-Regular.ttf --text-file=/tmp/chars.txt --flavor=woff2 --output-file=lib/MaShanZheng-subset.woff2 && pyftsubset NotoSerifSC-Medium.ttf --text-file=/tmp/chars.txt --unicodes=U+20-7E --flavor=woff2 --output-file=lib/NotoSerifSC-subset.woff2
+cat index.html app.js cards.js stage.js gallery.js > /tmp/chars.txt && pyftsubset MaShanZheng-Regular.ttf --text-file=/tmp/chars.txt --flavor=woff2 --output-file=lib/MaShanZheng-subset.woff2 && pyftsubset NotoSerifSC-Medium.ttf --text-file=/tmp/chars.txt --unicodes=U+20-7E --flavor=woff2 --output-file=lib/NotoSerifSC-subset.woff2
 ```
 
 代码里还有一个“让 Claude 细读”的入口，只在 claude.ai 的页面环境里出现，自己部署时不会显示。
@@ -59,7 +59,8 @@ cat index.html app.js cards.js stage.js > /tmp/chars.txt && pyftsubset MaShanZhe
 | `stage.js` | Three.js 场景、牌的材质、山水和墨 |
 | `sound.js` | 琴、鼓、风和牌声 |
 | `cards.js` | 牌名、解读文案、画的说明 |
-| `ink/` | 牌面、背景和声音素材 |
+| `gallery.js` | 收藏馆：翻看全部 78 张牌 |
+| `ink/` | 牌面、背景和声音素材；`ink/small/` 是收藏馆用的小图（270×450），换过牌面要一起换 |
 | `lib/` | three.js 和两种字体 |
 
 ## 出处与协议

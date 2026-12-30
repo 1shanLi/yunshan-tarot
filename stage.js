@@ -595,10 +595,11 @@ function makeStage(cv, calm) {
     cnt = 0,
     tt = 0,
     seen = true;
+  const gal = document.getElementById('gal');
   new IntersectionObserver((e) => (seen = e[0].isIntersecting)).observe(cv);
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!seen || document.hidden) {
+    if (!seen || document.hidden || gal.open) { // 收藏馆铺满一屏时，后面不必画
       last = now;
       return;
     }
