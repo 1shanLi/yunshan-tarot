@@ -15,7 +15,7 @@ All paintings are open-access works marked CC0 / public domain by the museums th
 | 0 | 愚者 | 寒山图 | 明 佚名 | [克利夫兰艺术博物馆 1991.117](https://www.clevelandart.org/art/1991.117) |
 | 1 | 魔术师 | 钟离权过海图 | 明 赵麒 | [克利夫兰艺术博物馆 1976.13](https://www.clevelandart.org/art/1976.13) |
 | 2 | 女祭司 | 白衣观音 | 南宋 张月壶 | [克利夫兰艺术博物馆 1972.160](https://www.clevelandart.org/art/1972.160) |
-| 3 | 女皇 | 九歌图·湘夫人 | 元 赵孟頫（传） | [大都会艺术博物馆 1973.121.15a–p](https://www.metmuseum.org/art/collection/search/40511) |
+| 3 | 女皇 | 九莲菩萨像 | 明 佚名 | [大都会艺术博物馆 18.139.2](https://www.metmuseum.org/art/collection/search/41472) |
 | 4 | 皇帝 | 道教神仙图册·天尊 | 南宋 佚名 | [克利夫兰艺术博物馆 2004.1.1](https://www.clevelandart.org/art/2004.1.1) |
 | 5 | 教皇 | 阿弥陀佛 | 明 佚名 | [克利夫兰艺术博物馆 1994.94](https://www.clevelandart.org/art/1994.94) |
 | 6 | 恋人 | 孔雀竹石图 | 明 林良 | [克利夫兰艺术博物馆 1964.242](https://www.clevelandart.org/art/1964.242) |
@@ -44,9 +44,9 @@ All paintings are open-access works marked CC0 / public domain by the museums th
 | 29 | 权杖八 | 江村风雨图 | 明 吕文英 | [克利夫兰艺术博物馆 1970.76](https://www.clevelandart.org/art/1970.76) |
 | 30 | 权杖九 | 李铁拐图 | 元 佚名 | [克利夫兰艺术博物馆 1982.29.1](https://www.clevelandart.org/art/1982.29.1) |
 | 31 | 权杖十 | 流民图 | 明 周臣 | [克利夫兰艺术博物馆 1964.94](https://www.clevelandart.org/art/1964.94) |
-| 32 | 权杖侍从 | 猿图 | 元 佚名 | [克利夫兰艺术博物馆 1915.620](https://www.clevelandart.org/art/1915.620) |
+| 32 | 权杖侍从 | 婴戏图 | 明 佚名 | [大都会艺术博物馆 14.76.4](https://www.metmuseum.org/art/collection/search/36028) |
 | 33 | 权杖骑士 | 胡骑秋猎图 | 南宋 陈居中 | [克利夫兰艺术博物馆 1930.314](https://www.clevelandart.org/art/1930.314) |
-| 34 | 权杖王后 | 九歌图·山鬼 | 元 赵孟頫（传） | [大都会艺术博物馆 1973.121.15a–p](https://www.metmuseum.org/art/collection/search/40511) |
+| 34 | 权杖王后 | 嫦娥执桂图 | 明 佚名 | [大都会艺术博物馆 1981.4.2](https://www.metmuseum.org/art/collection/search/45754) |
 | 35 | 权杖国王 | 搜山图 | 南宋 佚名 | [克利夫兰艺术博物馆 2004.1.41](https://www.clevelandart.org/art/2004.1.41) |
 | 36 | 圣杯一 | 瀑布图 | 宋元 佚名 | [克利夫兰艺术博物馆 1972.157](https://www.clevelandart.org/art/1972.157) |
 | 37 | 圣杯二 | 桃枝栖鸟图 | 南宋 佚名 | [克利夫兰艺术博物馆 1985.367](https://www.clevelandart.org/art/1985.367) |
@@ -70,9 +70,9 @@ All paintings are open-access works marked CC0 / public domain by the museums th
 | 55 | 宝剑六 | 垂虹别意图 | 明 唐寅 | [大都会艺术博物馆 1989.363.53](https://www.metmuseum.org/art/collection/search/45752) |
 | 56 | 宝剑七 | 鼠食荔枝图 | 宋（传）佚名 | [大都会艺术博物馆 47.18.72](https://www.metmuseum.org/art/collection/search/51687) |
 | 57 | 宝剑八 | 照夜白图 | 唐 韩干 | [大都会艺术博物馆 1977.78](https://www.metmuseum.org/art/collection/search/39901) |
-| 58 | 宝剑九 | 陪月闲行图 | 明 杜堇 | [克利夫兰艺术博物馆 1954.582](https://www.clevelandart.org/art/1954.582) |
+| 58 | 宝剑九 | 文姬归汉图·第四拍 | 明 佚名 | [大都会艺术博物馆 1973.120.3](https://www.metmuseum.org/art/collection/search/39569) |
 | 59 | 宝剑十 | 流民图 | 明 周臣 | [克利夫兰艺术博物馆 1964.94](https://www.clevelandart.org/art/1964.94) |
-| 60 | 宝剑侍从 | 九歌图·屈原 | 元 张渥 | [克利夫兰艺术博物馆 1959.138](https://www.clevelandart.org/art/1959.138) |
+| 60 | 宝剑侍从 | 五祖再来图 | 元 因陀罗 | [克利夫兰艺术博物馆 1967.211](https://www.clevelandart.org/art/1967.211) |
 | 61 | 宝剑骑士 | 三骑射雁图 | 宋 佚名 | [克利夫兰艺术博物馆 1915.703](https://www.clevelandart.org/art/1915.703) |
 | 62 | 宝剑王后 | 宣文君授经图 | 明 陈洪绶 | [克利夫兰艺术博物馆 1961.89](https://www.clevelandart.org/art/1961.89) |
 | 63 | 宝剑国王 | 杏园雅集图 | 明 谢环 | [大都会艺术博物馆 1989.141.3](https://www.metmuseum.org/art/collection/search/41478) |
@@ -83,12 +83,12 @@ All paintings are open-access works marked CC0 / public domain by the museums th
 | 68 | 星币五 | 流民图 | 明 周臣 | [克利夫兰艺术博物馆 1964.94](https://www.clevelandart.org/art/1964.94) |
 | 69 | 星币六 | 赵孟頫写经换茶图 | 明 仇英 | [克利夫兰艺术博物馆 1963.102](https://www.clevelandart.org/art/1963.102) |
 | 70 | 星币七 | 独乐园图·浇花 | 明 仇英 | [克利夫兰艺术博物馆 1978.67](https://www.clevelandart.org/art/1978.67) |
-| 71 | 星币八 | 耕织图·织绢 | 南宋 梁楷 | [克利夫兰艺术博物馆 1977.5](https://www.clevelandart.org/art/1977.5) |
+| 71 | 星币八 | 耕织图 | 南宋 梁楷 | [克利夫兰艺术博物馆 1977.5](https://www.clevelandart.org/art/1977.5) |
 | 72 | 星币九 | 陶渊明赏菊图 | 明 杜堇 | [大都会艺术博物馆 2001.746.2](https://www.metmuseum.org/art/collection/search/50167) |
 | 73 | 星币十 | 豳风七月图 | 南宋 佚名 | [大都会艺术博物馆 1982.459](https://www.metmuseum.org/art/collection/search/40287) |
 | 74 | 星币侍从 | 牧牛图 | 南宋 李祐 | [克利夫兰艺术博物馆 1960.41](https://www.clevelandart.org/art/1960.41) |
 | 75 | 星币骑士 | 仿古人物册·老子骑牛 | 明 陈洪绶 | [克利夫兰艺术博物馆 1979.27.1.2](https://www.clevelandart.org/art/1979.27.1.2) |
-| 76 | 星币王后 | 宫中图 | 南宋 摹周文矩 | [克利夫兰艺术博物馆 1976.1](https://www.clevelandart.org/art/1976.1) |
+| 76 | 星币王后 | 浴婴图 | 宋 佚名 | [大都会艺术博物馆 40.148](https://www.metmuseum.org/art/collection/search/39935) |
 | 77 | 星币国王 | 独乐园图 | 明 仇英 | [克利夫兰艺术博物馆 1978.67](https://www.clevelandart.org/art/1978.67) |
 
 牌背由本项目绘制。 The card back was drawn for this project.
