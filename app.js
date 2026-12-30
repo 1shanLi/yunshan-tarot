@@ -281,6 +281,7 @@
   };
   // —— 牌扇里的动静：像水面，一道道小浪从不同的地方起，力量、宽窄、快慢都不一样，会叠在一起。每次洗牌都重新随机，和牌面无关，也看不出抽到什么
   let aloft = false,
+    calmer = 0, // 有牌正从旁边进出，桌上的牌先放平，给它让路
     mood = [], // 每张牌碰上去滑出多少、快慢，各不相同
     stirs = [],
     stirAt = 0,
@@ -301,7 +302,7 @@
       t: now,
       F,
       w: 1.7 + 2 * F + Math.random() * 1.8,
-      v: 8 + 5 * F + Math.random() * 5,
+      v: 6 + 3 * F + Math.random() * 3,
       far: 9 + 34 * F, // 力量大的传得远
       L: Math.min(1, 1 - lean),
       R: Math.min(1, 1 + lean),
@@ -309,7 +310,7 @@
   };
   // 第 i 张此刻被带动多少：[沿扇骨起伏, 转过的角度, 边上的亮]
   function stirred(i, g, tt) {
-    let r = 0.022 * Math.sin(i * 0.13 - tt * 0.7) * stirOn,
+    let r = 0.05 * Math.sin(i * 0.13 - tt * 0.5) * stirOn,
       a = 0;
     for (const s of stirs) {
       const u = tt - s.t,
@@ -321,13 +322,13 @@
         h = s.F * side * ease(u / 0.55) * Math.exp(-x / s.far - z * z) * stirOn;
       // 浪头过后微微一沉，再平
       r += h - 0.3 * s.F * side * ease(u / 0.9) * Math.exp(-x / s.far - (z + 1.9) ** 2) * stirOn;
-      a += 0.8 * k * h; // 浪推着牌往前挤一点
+      a += 0.35 * k * h; // 浪推着牌往前挤一点
     }
     const top = Math.max(0, r);
-    r = 0.34 * Math.tanh(r * 1.1); // 几道叠在一起也有个限度
+    r = 0.11 * Math.tanh(r * 1.2); // 只是微微起伏，几道叠在一起也有个限度
     const h = i - hand.i;
-    r += 0.13 * hand.on * Math.exp((-h * h) / 20);
-    return [r * (low() ? 0.65 : 1) * g.cw, a * g.step, Math.min(0.7, 0.75 * top)];
+    r += 0.07 * hand.on * Math.exp((-h * h) / 20);
+    return [r * (low() ? 0.65 : 1) * g.cw, a * g.step, Math.min(0.35, 0.4 * top)];
   }
   function restless(g, fr, tt, dt, act, touch) {
     stirOn += ((act ? 1 : 0) - stirOn) * Math.min(1, dt * 3.5);
@@ -343,11 +344,11 @@
     const F = 0.28 + 0.72 * Math.random() ** 1.7,
       half = Math.min(38, (G.W / 2 / g.R / g.step) * 1.05);
     push(38.5 - rot / g.step + (Math.random() * 2 - 1) * half, F);
-    stirAt = tt + 0.35 + Math.random() ** 1.6 * 2.2;
+    stirAt = tt + 2.6 + Math.random() * 4.4;
   }
   const rim = (g, fr) => Math.hypot(g.R + 0.8333 * fr.s, 0.5 * fr.s) + 0.8333 * fr.s + 8 + (low() ? 0.2 : 0.3) * g.cw;
   // —— 抽出来：也是一条线。沿扇骨滑出的同时就开始往座位那边弯，离开牌扇后顺着弧线
-  // 一路放平、转正、落座，中间不换动作
+  // 一路放平、转正，到座位上方悬一口气，再沉沉落下。牌有分量：起得慢，走得稳，落得实
   function outward(c, g, fr, tt) {
     const r = slotR(slotOf(S.taken.indexOf(c.i))),
       q = c.q,
@@ -358,12 +359,13 @@
       A0 = Math.atan2(q.u, q.v + g.R),
       Rc = rim(g, fr),
       Rh = Math.max(R1, Rc + 10),
-      T = cl(1.15 + (Math.abs(A1 - A0) * R1) / 2000, 1.25, 1.65),
-      Tr = T * 0.86,
+      T = cl(2.3 + (Math.abs(A1 - A0) * R1) / 1800, 2.4, 2.8),
+      X = T - 0.3, // 这时已到座位正上方，剩下的只是往下落
+      Tr = X * 0.84,
       need_ = (Rc - R0) / (Rh - R0);
     let x = 0;
-    while (x < 1 && glide(x) < need_) x += 0.005;
-    return { t: tt, R0, A0, A1, Rc, Rh, T, Tr, tc: x * Tr, p: { ...c.p }, free: q.l > 0 };
+    while (x < 1 && ease(x) < need_) x += 0.005;
+    return { t: tt, R0, A0, A1, Rc, Rh, T, X, Tr, tc: x * Tr, p: { ...c.p }, free: q.l > 0 };
   }
   // —— 插回去：一口气走完的一条线。牌先贴着牌扇的斜面托起来，绕着扇心转到自己那条缝的方向，
   // 同时往里收；碰到牌扇外沿时方向正好对齐，速度不停，一直滑到底才慢下来
@@ -475,7 +477,7 @@
     const home = { ...fr, y: yh };
     for (const c of G.cards) {
       if (!c.back?.wait) continue;
-      if (G.cards.some((o) => o !== c && ((o.fly && !(o.fly.n > c.back.n)) || (o.kin && o.q?.l > 0) || (o.back && !o.back.wait && !o.back.near) || (o.from && tt - o.from.t < (o.from.d || 1.35) * 0.72))) || tt - (c.back.t0 || 0) < 0.86) continue;
+      if (G.cards.some((o) => o !== c && ((o.fly && !(o.fly.n > c.back.n)) || (o.kin && o.q?.l > 0) || o.loose || (o.back && !o.back.wait && !o.back.near) || (o.from && tt - o.from.t < (o.from.d || 1.35) * 0.72))) || tt - (c.back.t0 || 0) < 0.86) continue;
       const b = homeward(c, g, home, tt);
       G.giveBack(c);
       c.back = b;
@@ -486,7 +488,7 @@
       const q = line.q;
       line.fly.o = outward(line, g, home, tt);
       Object.assign(q, { flat: true, x: 0, y: 0, vx: 0, vy: 0, vr: 0, va: 0 });
-      push(line.i, 0.5);
+      push(line.i, 0.35);
     }
     const guest = G.cards.find((c) => c.back && !c.back.wait),
       B = guest?.back;
@@ -497,6 +499,7 @@
       rot += (cl(a, -v, v) - a) * Math.min(1, dt * 4);
     }
     const outs = G.cards.filter((c) => c.fly?.o);
+    calmer = cl(calmer + (outs.length || (B && !B.near) ? dt : -dt) / 0.5, 0, 1);
     for (const c of G.cards) {
       if (!c.kin) continue;
       const i = c.i,
@@ -548,13 +551,13 @@
         }
         if (!b.hit && q.r < g.cw * 0.7) {
           b.hit = 1;
-          push(i, 0.55); // 牌插进去，牌扇跟着荡一下
+          push(i, 0.4); // 牌插进去，牌扇跟着荡一下
         }
       } else if (o) {
         const t = tt - o.t,
           ta = o.tc * 0.35;
-        q.r = o.R0 + (o.Rh - o.R0) * glide(t / o.Tr) - g.R;
-        q.a = mix(o.A0, o.A1, glide((t - ta) / (o.T - ta))) - (i - 38.5) * g.step - rot;
+        q.r = o.R0 + (o.Rh - o.R0) * ease(t / o.Tr) - g.R;
+        q.a = mix(o.A0, o.A1, ease((t - ta) / (o.X - ta))) - (i - 38.5) * g.step - rot;
         c.fly.near = t > o.T * 0.55;
         c.off = false;
         c.glow = 1 - ease(t / o.T);
@@ -630,17 +633,19 @@
         o = c.fly?.o;
       if (o) {
         const t = tt - o.t,
-          te = Math.min(0.95, o.T - o.tc),
-          e = ease((t - (o.T - te)) / te), // 最后这一程慢慢放平、放大、落下
-          e0 = ease(t / Math.max(0.3, Math.min(0.5, o.T - te))),
-          far = ease((g.R + q.r - o.Rc) / (fr.s * 0.7)),
           r = slotR(slotOf(S.taken.indexOf(i))),
+          te = Math.min(1.3, o.X - o.tc),
+          e = ease((t - (o.X - te)) / te), // 后半程慢慢放平、放大
+          e0 = ease(t / Math.max(0.3, Math.min(0.6, o.X - te))),
+          fall = cl((t - o.T + 0.46) / 0.46, 0, 1),
+          hang = Math.min(90, r.w * 0.42) * ease((t - o.tc) / 0.7) * (1 - fall * fall * (1.5 - 0.5 * fall)), // 悬着，然后越落越快，触桌才停
+          far = ease((g.R + q.r - o.Rc) / (fr.s * 0.7)),
           n = plane(home, u, v, w, a),
           to = { x: wx(r.x), y: wy(r.y), z: 0, rx: 0, ry: PI, rz: 0, sp: 0, s: r.w };
         n.z += far * (22 + Math.max(0, 60 - n.z));
         const zh = mix(o.p.z, n.z, o.free ? e0 : 1);
         for (const k in n) n[k] = mix(mix(o.p[k], n[k], o.free ? e0 : 1), to[k], e);
-        n.z = mix(n.z, zh, sm((Math.hypot(n.x - to.x, n.y - to.y) - 6) / (r.w * 0.55))); // 到了座位上方再落下
+        n.z = mix(n.z, zh, sm((Math.hypot(n.x - to.x, n.y - to.y) - 6) / (r.w * 0.55))) + hang; // 到了座位上方再落下
         for (const k in n) {
           c.v[k] = dt ? cl((n[k] - c.p[k]) / dt, -4000, 4000) : 0;
           c.p[k] = n[k];
@@ -652,7 +657,7 @@
           c.kin = false;
           c.q = c.fly = null;
           const k = slotOf(S.taken.indexOf(i));
-          G.ring(r.x, r.y, 0.4);
+          G.ring(r.x, r.y, 0.55);
           Au.land(k);
           continue;
         }
@@ -741,14 +746,16 @@
       const b = c.back,
         r = b?.wait && b.r && slotR(b.k);
       if (!r) continue;
-      const e = sm(cl((tt - b.t0) / 0.95, 0, 1));
+      // 抬起来就一直托着，等别的牌都让开再走；按高度收一点，看上去大小不变
+      const e = sm(cl((tt - b.t0) / 0.95, 0, 1)),
+        q = (G.D - c.p.z) / G.D;
       Object.assign(c.t, {
-        x: mix(wx(b.r.x), wx(r.x), e),
-        y: mix(wy(b.r.y), wy(r.y), e),
-        z: Math.sin(PI * e ** 0.6) * (60 + b.k * 42),
+        x: mix(wx(b.r.x), wx(r.x), e) * q,
+        y: mix(wy(b.r.y), wy(r.y), e) * q,
+        z: Math.sin(PI * Math.min(0.5, e ** 0.6)) * (60 + b.h * 42),
         rx: 0,
         ry: PI,
-        s: mix(b.r.w, r.w, e),
+        s: mix(b.r.w, r.w, e) * q,
       });
       c.k = 240;
       c.c = 31;
@@ -855,7 +862,7 @@
       c.c = 25;
       c.glow = fe;
     }
-    const held = ph === 'draw' && dn?.moved && dn.slot === slotOf(k) && !c.from && (c.loose || !G.cards.some((o) => (o.kin ? o.q?.l > 0 || o.fly : o.fly || o.from || o.back || o.loose)));
+    const held = ph === 'draw' && dn?.moved && dn.slot === slotOf(k) && !c.from && (c.loose || !G.cards.some((o) => o.back || o.fly || (o.kin ? o.q?.l > 0 : o.from || o.loose)));
     if (held) {
       // 拿在手里跟着走：先离开桌面再往旁边移，悬在牌扇外沿，不会压进去
       const u = sm((c.p.z - 40) / 110);
@@ -870,7 +877,7 @@
     else if (c.loose && c.p.z < 45) c.loose = false;
     const ox = (G.ptr.x - x) / w,
       oy = (-G.ptr.y - y) / w,
-      near = (live || fe > 0) && Math.abs(ox) < 0.62 && Math.abs(oy) < 0.95;
+      near = (live || fe > 0) && !(calmer > 0.02) && Math.abs(ox) < 0.62 && Math.abs(oy) < 0.95;
     if ((near && zoom < 0) || z) {
       const q = z ? 0.7 : 1 - fe * 0.55;
       ry = cl(ox * q, -0.8, 0.8) * 0.62;
@@ -880,7 +887,7 @@
         c.glow = 1;
       }
     } else if (!calm) {
-      const q = 1 - fe * 0.4;
+      const q = (1 - fe * 0.4) * (1 - 0.8 * calmer);
       ry = (Math.sin(tt * 0.8 + k * 1.3) * 0.13 + mx * 0.12) * q;
       rx = Math.cos(tt * 0.65 + k) * 0.06 * q;
     }
@@ -1103,7 +1110,7 @@
       c.shade = 0;
     } else {
       c.back = { wait: true, n: ++turn };
-      if (was.length) Object.assign(c.back, { k: j, t0: now + j * 0.05, r: was[j][1] }); // 先跟大家一起挪到新座位，再出发
+      if (was.length) Object.assign(c.back, { k: j, h: o.length, t0: now + j * 0.05, r: was[j][1] }); // 先跟大家一起挪到新座位，再出发
     }
     say = '';
     swap = false;
@@ -1989,6 +1996,7 @@
     draw();
     grow();
     if (ph === 'ask' && Au.on && !Au.none) ear(true);
+    else document.body.classList.remove('eared');
   };
   window.claude?.hot?.snapshot(() => ({ S, deck, fq: $('fq').value }));
   if (G) G.tick = pose;
