@@ -276,76 +276,79 @@
   // 正悬在牌扇外的那张牌（编号加一；没有就是 0）。它落稳或飞远之前，别的牌不往外滑
   const airy = (T = 0.45) => {
     for (const c of G.cards)
-      if ((c.kin && c.q?.l > 0) || (!c.kin && ((c.back && !c.back.wait) || c.from || c.loose || (c.fly && now - c.fly.t < T)))) return c.i + 1;
+      if ((c.kin && (c.q?.l > 0 || (c.back && !c.back.near))) || (!c.kin && (c.from || c.loose || (c.fly && now - c.fly.t < T)))) return c.i + 1;
     return 0;
   };
-  // —— 牌扇里的动静：每次洗牌，每张牌的脾气都重新随机，和牌面无关，也看不出抽到什么
+  // —— 牌扇里的动静：像风慢慢推过去。每次洗牌都重新随机，和牌面无关，也看不出抽到什么
   let aloft = false,
     mood = [],
     stirs = [],
     stirAt = 0,
-    stirOn = 0,
-    under = -1,
-    hovWas = -1,
-    hovT = 0;
-  const temper = () => {
+    stirOn = 0, // 整体的强弱，来去都是渐变
+    hand = { on: 0, i: 38.5 }; // 指针底下那一片微微拱起，跟着手走
+  const ease = (x) => ((x = cl(x, 0, 1)), x * x * x * (10 - x * (15 - 6 * x))), // 起步和停下都没有顿挫
+    glide = (x) => ease(cl(x, 0, 1) ** 0.8), // 起身利落一点，收尾长一点
+    temper = () => {
       mood = Array.from({ length: 78 }, Math.random);
       stirs = [];
       stirAt = 0;
-    },
-    EAGER = 0.8, // 脾气高过这个数的牌，碰到时会自己多探一截
-    stir = (i, kind) => stirs.push({ i, kind, t: now, amp: 0.6 + Math.random() * 0.4, dir: Math.random() < 0.5 ? -1 : 1 });
+    };
   // 第 i 张此刻被带动多少：[沿扇骨探出, 转过的角度, 边上的亮]
   function stirred(i, g, tt) {
-    let r = 0,
+    const W = low() ? 0.6 : 1,
+      wind = 0.5 + 0.5 * Math.sin(i * 0.1 - tt * 0.62 + mood[0] * 6);
+    let r = 0.075 * wind * wind * (0.65 + 0.35 * Math.sin(i * 0.031 + tt * 0.21)) * stirOn,
       a = 0,
       l = 0;
     for (const s of stirs) {
-      const u = tt - s.t,
+      // 有一张自己慢慢浮上来，停一口气，再沉回去；两旁的跟着松一松
+      const e = Math.sin(PI * cl((tt - s.t) / s.d, 0, 1)) ** 2 * stirOn,
         d = i - s.i;
-      if (s.kind === 'peek') {
-        // 探出头，停一下，缩回去；旁边的牌跟着让一让
-        const e = sm(u / 0.34) * (1 - sm((u - 0.75) / 0.7));
-        if (!d) {
-          r += g.cw * 0.26 * s.amp * e;
-          l = Math.max(l, e * 0.6);
-        } else if (Math.abs(d) < 7) a += Math.sign(d) * g.step * 0.55 * e * Math.exp(-(Math.abs(d) - 1) / 2);
-      } else if (s.kind === 'shiver') {
-        if (Math.abs(d) < 3) {
-          const e = Math.exp(-u * 3) * sm(u / 0.08) / (1 + d * d * 2);
-          a += g.step * 0.34 * s.amp * e * Math.sin(u * 34 + d);
-          r += g.cw * 0.1 * s.amp * e;
-          l = Math.max(l, e * 0.4);
-        }
-      } else {
-        // 一小阵波纹，从这张往一边跑过去
-        const z = d * s.dir - u * 17;
-        if (d * s.dir > -4) r += g.cw * 0.12 * s.amp * Math.exp((-z * z) / 7) * sm(u / 0.15) * (1 - sm((u - 0.6) / 0.6));
-      }
+      r += e * (0.05 * Math.exp((-d * d) / 14) + (d ? 0 : s.amp));
+      if (d) a += Math.sign(d) * 0.55 * e * Math.exp((1 - Math.abs(d)) / 2.6);
+      else l = e * 0.45;
     }
-    return [r * stirOn, a * stirOn, l * stirOn];
+    const h = i - hand.i;
+    r += 0.13 * hand.on * Math.exp((-h * h) / 20);
+    return [r * W * g.cw, a * g.step, l];
   }
-  function restless(g, tt, dt, act) {
-    stirOn += ((act ? 1 : 0) - stirOn) * Math.min(1, dt * 6);
-    stirs = stirs.filter((s) => tt - s.t < 1.6);
-    if (!act) return;
-    // 手指拨着牌扇走，有脾气的牌经过指下会探一下
-    if (dn?.pan) {
-      const i = at();
-      if (i !== under && i >= 0 && mood[i] > EAGER) {
-        stir(i, 'peek');
-        Au.hover();
-      }
-      under = i;
+  function restless(g, fr, tt, dt, act, touch) {
+    stirOn += ((act ? 1 : 0) - stirOn) * Math.min(1, dt * 3.5);
+    hand.on += ((touch ? 1 : 0) - hand.on) * Math.min(1, dt * 5);
+    if (touch) {
+      const [u, v] = onPlane(fr, 0, wx(px), wy(py)),
+        to = 38.5 + (Math.atan2(u, v + g.R) - rot) / g.step;
+      hand.i = hand.on < 0.06 ? to : hand.i + (to - hand.i) * Math.min(1, dt * 11);
     }
-    if (tt < stirAt || dn) return;
-    stirAt = tt + 0.45 + Math.random() * 1.15;
-    const v = Math.min(38, (G.W / 2 / g.R / g.step) * 0.92),
+    stirs = stirs.filter((s) => tt - s.t < s.d);
+    if (!act || tt < stirAt || dn) return;
+    stirAt = tt + 2.2 + Math.random() * 1.6;
+    const v = Math.min(38, (G.W / 2 / g.R / g.step) * 0.8),
       any = () => Math.round(38.5 - rot / g.step + (Math.random() * 2 - 1) * v);
-    const i = [any(), any()].sort((a, b) => (mood[b] || 0) - (mood[a] || 0))[0]; // 脾气大的更坐不住
-    if (i < 0 || i > 77 || !G.cards[i].kin || Math.abs(i - hov) < 3) return;
-    const x = Math.random();
-    stir(i, x < 0.55 ? 'peek' : x < 0.8 ? 'shiver' : 'wave');
+    const i = [any(), any()].sort((a, b) => (mood[b] || 0) - (mood[a] || 0))[0]; // 有的牌更坐不住
+    if (i < 0 || i > 77 || !G.cards[i].kin || Math.abs(i - hov) < 5 || stirs.some((s) => Math.abs(s.i - i) < 8)) return;
+    stirs.push({ i, t: tt, d: 2.8 + Math.random(), amp: 0.15 + 0.08 * Math.random() });
+  }
+  // —— 插回去：一口气走完的一条线。牌先贴着牌扇的斜面托起来，绕着扇心转到自己那条缝的方向，
+  // 同时往里收；碰到牌扇外沿时方向正好对齐，速度不停，一直滑到底才慢下来
+  function homeward(c, g, fr, tt) {
+    const p = c.p,
+      k = G.D / (G.D - p.z),
+      [u, v] = onPlane(fr, 0, p.x * k, p.y * k),
+      R0 = Math.hypot(u, v + g.R),
+      A0 = Math.atan2(u, v + g.R),
+      A1 = (c.i - 38.5) * g.step + rot,
+      Rc = Math.hypot(g.R + 0.8333 * fr.s, 0.5 * fr.s) + 0.8333 * fr.s + 8, // 收到这里，牌的下沿刚碰到牌扇
+      Rh = Math.max(R0, Rc + 10),
+      turn_ = Math.max(cl(0.56 + (Math.abs(A1 - A0) * R0) / 1400, 0.62, 1.05), F.h * 0.95),
+      Tr = cl(0.75 + (Rh - g.R) / 700, 0.95, 1.3),
+      need_ = (Rh - Rc) / (Rh - g.R);
+    let x = 0;
+    while (glide(x) < need_) x += 0.005;
+    const t1 = Math.max(0, turn_ - x * Tr),
+      f = { ...p };
+    f.ry -= Math.round((f.ry - PI) / (2 * PI)) * 2 * PI;
+    return { t: tt, n: c.back.n, p: f, R0, Rh, Rc, A0, t1, Tr, tc: t1 + x * Tr, sh: c.shade };
   }
   function stackPose(tt, dt, el, g, mx, my) {
     const busy_ = G.cards.some((c) => c.leave || c.back || c.fly?.a),
@@ -418,9 +421,10 @@
     // 开扇：整摞滑到桌前，向两边匀开，一道波纹从左走到右
     const drw = ph === 'draw' && !done(),
       me = calm || ph !== 'draw' ? 1 : sm(el / 1.45),
+      yh = mix(cy, wy(g.top + g.cw * 0.83), me),
       fr = sink({
         x: 0,
-        y: mix(cy, wy(g.top + g.cw * 0.83), me),
+        y: yh,
         z: 150 * me, // 牌扇握在手上，比桌上的牌离眼睛近
         rx: mix(-0.66, -0.3, me),
         s: mix(ds, g.cw, me),
@@ -430,10 +434,26 @@
       line = S.taken.map((i) => G.cards[i]).find((c) => c.fly?.a), // 连点几张时排队出来
       young = airy(),
       hold = airy(0.8); // 前一张快落座了，下一张才滑出来
-    if (!calm) restless(g, tt, dt, drw && el > 2.2 && F.h === 0 && !young && !line && !(dn?.pull != null));
-    if (hov !== hovWas) {
-      hovWas = hov;
-      hovT = tt;
+    const quiet = drw && F.h === 0 && !young && !line && dn?.pull == null;
+    if (!calm) restless(g, fr, tt, dt, quiet && el > 2.2, quiet && el > 1.5 && (hov >= 0 || dn?.pan));
+    // 轮到它了就起身；正往外走的先走完
+    const home = { ...fr, y: yh };
+    for (const c of G.cards) {
+      if (!c.back?.wait) continue;
+      if (G.cards.some((o) => o !== c && ((o.fly && !(o.fly.n > c.back.n)) || (o.kin && o.q?.l > 0) || (o.back && !o.back.wait && !o.back.near) || (o.from && tt - o.from.t < (o.from.d || 1.35) * 0.72)))) continue;
+      const b = homeward(c, g, home, tt);
+      G.giveBack(c);
+      c.back = b;
+      c.q = { ...newQ(), flat: true };
+      Au.lift();
+    }
+    const guest = G.cards.find((c) => c.back && !c.back.wait),
+      B = guest?.back;
+    if (guest && !dn) {
+      // 那条缝在画面外，牌扇就转过来接它
+      const v = (G.W / 2 / g.R) * 0.7,
+        a = (guest.i - 38.5) * g.step + rot;
+      rot += (cl(a, -v, v) - a) * Math.min(1, dt * 4);
     }
     for (const c of G.cards) {
       if (!c.kin) continue;
@@ -450,16 +470,18 @@
         f = Math.exp(-z * z * 70);
       }
       const m = mood[i] ?? 0.5,
-        eager = m > EAGER;
-      if (lit && !c.fly && !q.in) {
+        b = c.back;
+      if (guest && !b) {
+        // 旁边的牌先松开一条缝，等它滑进来再合上
+        const j = i - guest.i,
+          o = ease((tt - B.t - B.tc + 0.45) / 0.5) * ease(guest.q.r / (g.cw * 1.1));
+        aa += (j > 0 ? 1.7 : -0.9) * g.step * o * Math.exp((1 - Math.abs(j)) / 3);
+      }
+      if (lit && !c.fly && !b) {
         // 选中的牌沿扇骨往外滑，压在它上面的几张让开得多一些。脾气不同，滑出多少、快慢都不同
         if (!d) {
-          ra = g.cw * (low() ? 0.22 + 0.1 * m : 0.44 + 0.2 * m + (eager ? 0.14 : 0)); // 横屏矮，滑多了会盖住牌位的字
-          if (eager && !calm) {
-            const u = tt - hovT;
-            aa = g.step * 0.5 * Math.sin(u * 13) * Math.exp(-u * 2.2) + g.step * 0.12 * Math.sin(u * 3.1);
-          }
-        } else aa = d > 0 ? g.step * 2.5 * Math.exp(-(d - 1) / 3.2) : -g.step * 0.9 * Math.exp((d + 1) / 3.2);
+          ra = g.cw * (low() ? 0.2 + 0.1 * m : 0.36 + 0.24 * m); // 横屏矮，滑多了会盖住牌位的字
+        } else aa += d > 0 ? g.step * 2.5 * Math.exp(-(d - 1) / 3.2) : -g.step * 0.9 * Math.exp((d + 1) / 3.2);
       }
       c.off = off;
       c.glow = pull || (lit && !d) || c.fly ? 1 : f;
@@ -467,24 +489,41 @@
       if (calm) {
         q.r = ra;
         q.a = aa;
+      } else if (b) {
+        const t = tt - b.t,
+          R = mix(b.R0, b.Rh, ease(t / (b.tc * 0.7))) - (b.Rh - g.R) * glide((t - b.t1) / b.Tr),
+          A = (i - 38.5) * g.step + rot;
+        q.r = R - g.R;
+        q.a = (b.A0 - A) * (1 - glide(t / b.tc));
+        q.vr = q.va = 0;
+        b.near = q.r < g.cw * 0.45;
+        c.off = false;
+        c.glow = 0.7 * ease(q.r / (g.cw * 1.2));
+        if (t >= b.t1 + b.Tr) {
+          c.back = null;
+          q.r = q.a = 0;
+        }
       } else {
-        spr(q, 'a', aa, 150, 23, dt);
-        if (q.in) {
-          // 插回来的牌顺着扇骨滑回自己那条缝
-          spr(q, 'r', 0, 62, 15.6, dt);
-          if (q.r < 1.5 && Math.abs(q.vr) < 12) q.in = 0;
-        } else if (c.fly && !(q.l > 0) && (c !== line || (hold && hold !== i + 1) || G.cards.some((o) => o.back && o.back.n < c.fly.n))) {
+        spr(q, 'a', aa, 95, 19.5, dt);
+        if (c.fly && !(q.l > 0) && (c !== line || (hold && hold !== i + 1) || G.cards.some((o) => o.back && !o.back.near && o.back.n < c.fly.n))) {
           spr(q, 'r', q.r, 110, 18, dt);
         } else if (c.fly) {
           q.vr = Math.max(q.vr, 0) + g.cw * 15 * dt;
           q.r += q.vr * dt;
         } else if (lit && !d) {
-          const K = 80 + 90 * m;
-          spr(q, 'r', ra, K, Math.sqrt(K) * (eager ? 1.15 : 1.8), dt);
-        } else spr(q, 'r', pull ? q.r : ra, 130, 22, dt);
+          const K = 70 + 70 * m; // 脾气不同，滑出多少、快慢都不同
+          spr(q, 'r', ra, K, Math.sqrt(K) * 1.9, dt);
+        } else spr(q, 'r', pull ? q.r : ra, 75, 17, dt);
       }
-      const st = !calm && stirs.length && !q.in && !c.fly && !pull && i !== hov ? stirred(i, g, tt) : null;
+      if (q.r < g.cw) q.flat = false;
+      const st = !calm && !c.fly && !pull ? stirred(i, g, tt) : null;
       if (st) c.glow = Math.max(c.glow, st[2]);
+      else if (q.st) {
+        // 被拿起来的那一刻，把正带着的偏移接过去，不跳
+        q.r += q.st[0];
+        q.a += q.st[1];
+      }
+      q.st = st;
       L.push([c, q, f, pull, st]);
     }
     // 每张牌外沿离扇心多远（上一帧）：一张牌要越过其余所有牌的外沿，才算滑干净
@@ -526,13 +565,30 @@
         rad = (k, j) =>
           Math.hypot(u + sn * j * hh + k * cs * 0.5 * fr.s, v + g.R + cs * j * hh - k * sn * 0.5 * fr.s),
         clear =
-          q.x || q.y || c.fly || q.r > g.cw
+          !q.flat && !c.back && (q.x || q.y || c.fly || q.r > g.cw)
             ? Math.min(rad(-1, -1), rad(1, -1), rad(0, -1)) - Math.max(base, ei === i ? e2 : e1) - 4
             : -1,
         l = sm(clear / (fr.s * 0.5));
       q.l = l;
       q.e = Math.max(rad(-1, 1), rad(1, 1));
-      put(c, fr, u, v, w + l * 110, a, dt, {
+      const b = c.back;
+      if (b) {
+        // 从桌面的姿态过渡到斜面上；离牌扇还远时稍稍托高一点
+        const e = ease((tt - b.t) / Math.min(0.75, b.tc * 0.9)),
+          far = ease((g.R + q.r - b.Rc) / (fr.s * 0.7)),
+          n = plane(home, u, v, w, a),
+          z = (n.z += far * (22 + Math.max(0, 60 - n.z)));
+        n.s *= (G.D - z) / (G.D - z + far * 22);
+        for (const k in n) {
+          n[k] = mix(b.p[k], n[k], e);
+          c.v[k] = dt ? cl((n[k] - c.p[k]) / dt, -4000, 4000) : 0;
+          c.p[k] = n[k];
+        }
+        c.shade = b.sh * (1 - e);
+        c.w = w;
+        c.nb[0] = 9;
+        if (g.R + q.r > b.Rc) continue;
+      } else put(c, fr, u, v, w + l * 110, a, dt, {
         rx: l * (0.3 + cl(c.v.y * 0.0004, -0.4, 0.4)) * q.h,
         ry: l * cl(c.v.x * 0.0005, -0.5, 0.5) * q.h,
         s: 1 + 0.1 * l * q.h,
@@ -551,38 +607,6 @@
         c.kin = false;
         c.q = null;
         c.fly = { t: tt, p: { ...c.p }, v: { x: c.v.x, y: c.v.y } };
-      }
-    }
-    // 插回去：从桌上拿起来，飞到自己那条缝的正上方，再沿扇骨滑进去（抽出来的倒放）
-    for (const c of G.cards) {
-      if (!c.back) continue;
-      if (c.back.wait) {
-        if (G.cards.some((o) => o !== c && ((o.fly && !(o.fly.n > c.back.n)) || (o.kin ? o.q?.l > 0 : o.back && !o.back.wait)))) continue; // 正往外走的先走完
-        c.back = { t: tt, p: { ...c.p }, n: c.back.n };
-        Au.lift();
-      }
-      const u = (tt - c.back.t) / 0.85,
-        q = sm((u - 0.06) / 0.94),
-        h = Math.sin(PI * sm(u)),
-        f = c.back.p,
-        r0 = Math.max(base, e1) - g.R + 1.6 * fr.s + 4,
-        a = (c.i - 38.5) * g.step + rot,
-        T = plane(fr, Math.sin(a) * (g.R + r0), Math.cos(a) * (g.R + r0) - g.R, (c.i - 38.5) * gp + 110, a);
-      c.k = 330;
-      c.c = 35;
-      c.kz = 1;
-      c.top = false;
-      c.lum = c.al = 1;
-      c.glow = h;
-      c.shade = 0.42 * (1 - q);
-      for (const k in T) c.t[k] = mix(f[k], T[k], q);
-      c.t.z += (u < 0.5 ? Math.sqrt(h) : h) * Math.min(280, G.D * 0.26);
-      c.t.rx -= h * 0.16;
-      if (u >= 1.06) {
-        G.giveBack(c);
-        c.back = null;
-        c.q = { ...newQ(), r: r0, l: 1, in: 1 };
-        c.shade = 0;
       }
     }
   }
@@ -627,7 +651,7 @@
       }
     stackPose(tt, dt, el, g, mx, my);
     // 牌从字上面飞过时，字先隐去
-    const air = ph === 'draw' && !calm && G.cards.some((c) => c.back || c.from || c.loose || (c.fly && (c.fly.a ? c.q?.l > 0 : tt - c.fly.t < 0.8)));
+    const air = ph === 'draw' && !calm && G.cards.some((c) => (c.back && !c.back.near) || c.from || c.loose || (c.fly && (c.fly.a ? c.q?.l > 0 : tt - c.fly.t < 0.8)));
     if (air !== aloft) document.body.classList.toggle('aloft', (aloft = air));
     for (let k = 0; k < S.picks.length; k++) {
       const c = G.cards[S.taken[k]];
