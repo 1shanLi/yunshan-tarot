@@ -831,7 +831,7 @@
       const main = c.f > 0 || (Mo && Mo.k === k && Mo.st < 2);
       c.top = z || main;
       c.lum = main ? 1 : 1 - 0.5 * night;
-      c.al = main ? 1 : 1 - sm(night * 1.15);
+      c.al = main ? 1 : (1 - sm(night * 1.15)) * (1 - sm(c.away || 0)); // 细看一张时，别的牌整张隐去，不在字后面透影子
     }
     if (c.fresh) {
       // 从记录里打开：等牌堆收走，再从桌沿推上来
@@ -948,6 +948,7 @@
         on = Mo && Mo.k === k && Mo.st < 2;
       if (on && !c.f && S.taken.some((i) => i !== c.i && G.cards[i].f > 0.12)) Mo.t = tt;
       else c.f = cl((c.f || 0) + (on ? dt / 1.05 : -dt / 0.95) * Q, 0, 1);
+      c.away = cl((c.away || 0) + (zoom >= 0 && zoom !== k ? dt : -dt) / 0.45, 0, 1);
       if (c.f > 0 && (!n || on)) n = [k, c.f];
     }
     if (n) {
@@ -995,9 +996,11 @@
     } else if (Mo.st === 1) {
       if (!Mo.hold && tt - Mo.t1 > 2.3 / Q) rest();
     } else if (allOpen() ? c.f < 0.55 : c.f <= 0) {
+      const next = Mo.next ?? -1;
       Mo = null;
       hint();
       if (allOpen() && ph === 'open') go('read');
+      else if (next >= 0) setZoom(next);
     }
   }
   function rest() {
@@ -1052,7 +1055,11 @@
     if (!S.open[k]) {
       if (calm) (spin[k] || (spin[k] = {})).a = 0;
       else begin(k);
-    } else if (ph === 'read' && !Mo) setZoom(k);
+    } else if (ph === 'read' || !allOpen()) {
+      // 翻开一张就能细看一张，不用等全翻完；刚翻的那张还在归位，就等它落下再拿
+      if (Mo) Mo.next = k;
+      else setZoom(k);
+    }
   };
   let zy = 0;
   const touch = matchMedia('(pointer:coarse)').matches;
@@ -1076,7 +1083,7 @@
         $('za').textContent = `${a.a}《${a.t}》，${a.m}藏`;
       }
       $('zx').focus({ preventScroll: true });
-    } else if (ph === 'read') for (const i in spin) spin[i].a = Math.round(spin[i].a / (2 * PI)) * 2 * PI;
+    } else for (const i in spin) if (S.open[i]) spin[i].a = Math.round(spin[i].a / (2 * PI)) * 2 * PI; // 还扣着的不动
   }
   // —— 流程
   function go(p) {
@@ -1204,6 +1211,7 @@
       c.fly = c.from = c.fresh = c.back = c.loose = null;
       c.top = false;
       c.lum = c.al = 1;
+      c.away = 0;
       if (out) {
         // 正飞着的那张，原样停住，跟桌上的牌一起退下去
         c.kin = false;
@@ -1300,7 +1308,7 @@
         : ph === 'open'
           ? swap
             ? '点一张牌，把它插回去'
-            : say || (allOpen() ? '' : '点牌翻开，或按住横着拨')
+            : say || (allOpen() ? '' : o ? '接着翻，或点翻开的牌细看' : '点牌翻开，或按住横着拨')
           : '';
     if ($('hint').textContent !== s) {
       $('hint').textContent = s;

@@ -153,6 +153,7 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
 .gcards img{display:block;width:100%;height:auto;border-radius:6px;background:#efede6;box-shadow:0 0 0 .5px #0003,0 1px 2px #0002,0 6px 16px #0002;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
 .gcards span{display:block;margin-top:9px;font-size:15px;letter-spacing:.06em}.gcards small{font-size:var(--xs);letter-spacing:.04em;color:var(--mid);margin-right:.6em}
 @media(hover:hover){.gcards button:hover img{transform:translateY(-6px)}}
+#gal .gcards button:focus-visible,#galFig:focus-visible{outline:none}.gcards button:focus-visible img{transform:translateY(-6px)}
 #galOne{--h:min(700px,calc(100dvh - 350px),calc(74vw*5/3));position:absolute;inset:56px 0 0;display:flex;flex-direction:column}
 #galVeil{position:absolute;inset:-56px 0 0;background:#f7f6f2;opacity:var(--veil,1)}
 .gview{flex:1;min-height:0;position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);justify-items:center}
@@ -160,7 +161,6 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
 .fly #galFig,.pull #galFig{overflow:visible}.fly #galTrack,.pull #galTrack{z-index:2}.fly #galTrack img[alt=""]{opacity:0!important}.out{pointer-events:none}.out #galTrack img{transition-duration:.42s!important}
 #galTrack{position:relative;height:var(--h);aspect-ratio:3/5}
 #galTrack img{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;background:#efede6;box-shadow:0 0 0 .5px #0003,0 2px 4px #0002,0 12px 28px #0002;transition:rotate .7s cubic-bezier(.3,.7,.2,1)}#galTrack img.dn{rotate:180deg}
-#galFig:focus-visible #galTrack{outline:2px solid var(--red);outline-offset:6px;border-radius:12px}
 #galTxt{width:min(620px,100%);max-height:100%;overflow:auto;padding:0 22px 14px;text-align:center;opacity:var(--veil,1)}
 #galKind{display:block;font-size:var(--sm);line-height:1.5;letter-spacing:.14em;color:var(--mid)}#galName{font:400 clamp(36px,3.6vw,46px)/1.25 var(--brush);margin-bottom:8px}
 .gsay{display:inline-grid;grid-template-columns:auto minmax(0,auto);gap:0 14px;text-align:left;padding:5px 0;color:#8a8a84;transition:color .35s}.gsay+.gsay{margin-bottom:12px}.gsay::after{content:"";grid-column:1/-1}#galUp,#galDown{display:grid;margin-inline:auto;width:fit-content}
@@ -268,9 +268,9 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
 </dialog>
 <!-- 几个文件一起改时把 v 加一，免得浏览器缓存里新旧混用 -->
 <script src="lib/three.min.js"></script>
-<script src="cards.js?v=14"></script>
-<script src="stage.js?v=14"></script>
-<script src="sound.js?v=14"></script>
-<script src="app.js?v=14"></script>
-<script src="gallery.js?v=14"></script>
+<script src="cards.js?v=15"></script>
+<script src="stage.js?v=15"></script>
+<script src="sound.js?v=15"></script>
+<script src="app.js?v=15"></script>
+<script src="gallery.js?v=15"></script>
 </body></html>
