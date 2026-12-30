@@ -9,7 +9,7 @@ const pic = (n) =>
     };
     if (window.INK?.[n]) return go();
     const s = document.createElement('script');
-    s.src = `ink/${n}.js`;
+    s.src = `ink/${n}.js?v=8`; // 换过牌面就把版本号加一
     s.onload = go;
     s.onerror = no;
     document.head.append(s);
