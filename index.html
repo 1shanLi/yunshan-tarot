@@ -137,10 +137,13 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
 @media(hover:hover){.rec strong{transition:color .25s}.rec:hover strong{color:var(--red)}.rec:hover .fanlet i{transform:translateX(calc(var(--k)*var(--d)*1.12)) translateY(-4px)}}
 .empty{padding:44px 0 56px;text-align:center;border-top:1px solid #e2e0d9}.empty strong{font:400 28px/1.5 var(--brush)}.empty p{color:var(--mid)}
 /* 收藏馆：铺满一屏，牌都正面朝上 */
-#gal{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;border-radius:0;box-shadow:none;margin:0;inset:0}
+#gal{position:fixed;z-index:60;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;border-radius:0;box-shadow:none;margin:0;inset:0;overscroll-behavior:contain}
 #galAll{flex:1;min-height:0;display:flex;flex-direction:column}
-#gal .bar,#galNav,#galList{padding-inline:max(28px,calc((100vw - 1160px)/2))}
-#gal .bar{flex:none}#galOne .bar{justify-content:space-between}#galOne .bar #galBack{margin:0 0 0 -8px}
+.gbar,#galNav,#galList{padding-inline:max(28px,calc((100vw - 1160px)/2))}
+.gbar{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:72px;position:relative}.gbar h2{margin:0}
+.gback{justify-self:start;display:flex;align-items:center;gap:4px;min-height:44px;margin-left:-8px;padding-right:12px;font-size:16px;letter-spacing:.06em}
+.gback svg,#galHead svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.gback svg{transition:transform .3s cubic-bezier(.2,.7,.2,1)}@media(hover:hover){.gback:hover svg{transform:translateX(-3px)}}
 #galNav{flex:none;display:flex;gap:26px;border-bottom:1px solid #e2e0d9}
 #galNav button{font-size:16px;letter-spacing:.08em;color:var(--mid);position:relative;padding:6px 0}
 #galNav button::after{content:"";position:absolute;left:0;right:.08em;bottom:-1px;height:2px;background:var(--red);transform:scaleX(0);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
@@ -148,28 +151,31 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
 #galList{flex:1;min-height:0;position:relative;overflow:auto;overscroll-behavior:contain;padding-bottom:56px;outline:none;scrollbar-width:thin;scrollbar-color:#c9c7bf transparent}
 #galList section{padding-top:30px}#galList h3{font:400 34px/1.3 var(--brush)}#galList section>p{font-size:15px;letter-spacing:.03em;color:var(--mid);margin-bottom:18px}
 .gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:26px 20px}
-.gcards button{display:block;text-align:center;line-height:1.5}
+.gcards button{display:block;text-align:center;line-height:1.5}.gcards button{scroll-margin:28px}
 .gcards img{display:block;width:100%;height:auto;border-radius:6px;background:#efede6;box-shadow:0 0 0 .5px #0003,0 1px 2px #0002,0 6px 16px #0002;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
 .gcards span{display:block;margin-top:9px;font-size:15px;letter-spacing:.06em}.gcards small{font-size:var(--xs);letter-spacing:.04em;color:var(--mid);margin-right:.6em}
 @media(hover:hover){.gcards button:hover img{transform:translateY(-6px)}}
-#galOne{position:absolute;inset:0;display:flex;flex-direction:column;background:#f7f6f2}
-.gview{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(280px,400px);grid-template-rows:minmax(0,1fr) auto;justify-content:center;gap:0 clamp(36px,6vw,92px);padding:8px 28px clamp(20px,4vh,44px)}
-#galFig{min-width:max-content;grid-row:1/3;align-self:center;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-#galCard{display:block;height:min(760px,calc(100dvh - 130px),calc((94vw - 380px)*5/3));aspect-ratio:3/5;border-radius:12px;background:#efede6;box-shadow:0 0 0 .5px #0003,0 2px 4px #0002,0 18px 50px #0003;transition:rotate .7s cubic-bezier(.3,.7,.2,1)}#galCard.dn{rotate:180deg}
-#galTxt{align-self:center;max-height:100%;overflow:auto;text-align:left}
-#galKind{font-size:var(--sm);letter-spacing:.14em;color:var(--mid)}#galName{font:400 clamp(40px,4.6vw,58px)/1.25 var(--brush);margin-bottom:12px}
-.gsay{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;width:100%;text-align:left;padding:10px 0 10px 14px;border-left:2px solid #dcdad2;color:var(--mid);transition:color .3s,border-color .3s}
-.gsay b{font-weight:500;font-size:var(--sm);line-height:32px;letter-spacing:.1em}.gsay span{font-size:18px;line-height:32px;letter-spacing:.03em;text-wrap:pretty}
-.gsay[aria-pressed=true]{color:var(--ink);border-color:var(--red)}
-#galSay{margin-top:18px;padding-top:14px;border-top:1px solid #dcdad2;font-size:16px;line-height:1.75}#galArt{display:block;font-size:var(--sm);line-height:1.6;color:var(--mid)}
-.gstep{display:flex;gap:28px;padding-top:14px}.gstep button{font-size:15px;letter-spacing:.08em;text-decoration:underline;text-underline-offset:6px;text-decoration-color:#a9a9a4}.gstep button:disabled{opacity:.35;cursor:default}
+#galOne{--h:min(760px,calc(100dvh - 130px),calc((92vw - 460px)*5/3));position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden}
+#galVeil{position:absolute;inset:0;background:#f7f6f2;opacity:var(--veil,1)}
+.gview{flex:1;min-height:0;position:relative;display:grid;grid-template-columns:calc(var(--h)*.6 + 150px) minmax(280px,380px);justify-content:center;align-items:center;gap:clamp(8px,3vw,48px);padding:0 28px clamp(20px,4vh,44px)}
+#galFig{display:grid;place-items:center;align-self:stretch;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-mask:linear-gradient(90deg,#0000,#000 72px calc(100% - 72px),#0000);mask:linear-gradient(90deg,#0000,#000 72px calc(100% - 72px),#0000)}#galFig.drag{cursor:grabbing}
+.fly #galFig,.pull #galFig{overflow:visible;-webkit-mask:none;mask:none}.fly #galTrack,.pull #galTrack{z-index:2}.fly #galTrack img:not([alt]),.fly #galTrack img[alt=""]{visibility:hidden}.out{pointer-events:none}.out #galTrack img{transition-duration:.42s!important}
+#galTrack{position:relative;height:var(--h);aspect-ratio:3/5}
+#galTrack img{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;background:#efede6;box-shadow:0 0 0 .5px #0003,0 2px 4px #0002,0 14px 34px #0003;transition:rotate .7s cubic-bezier(.3,.7,.2,1)}#galTrack img.dn{rotate:180deg}
+#galTxt{max-height:100%;overflow:auto;text-align:center}#galTxt,#galBar{opacity:var(--veil,1)}
+#galHead{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}#galHead button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;transition:background .25s}#galHead button:disabled{opacity:.25;cursor:default}@media(hover:hover){#galHead button:enabled:hover{background:#0000000d}}
+#galKind{font-size:var(--sm);letter-spacing:.14em;color:var(--mid)}#galName{font:400 clamp(38px,4.2vw,54px)/1.25 var(--brush);white-space:nowrap}
+#galSeg{display:inline-flex;margin:18px 0 16px;border:1px solid #cfcdc4;border-radius:99px;padding:3px}#galSeg button{min-width:84px;min-height:38px;border-radius:99px;font-size:15px;letter-spacing:.1em;color:var(--mid);transition:color .3s,background .3s}#galSeg [aria-checked=true]{background:var(--ink);color:#f7f6f2}
+#galRead{font-size:21px;line-height:1.7;letter-spacing:.03em;text-wrap:balance;min-height:3.4em;display:grid;align-content:center}
+#galSay{margin-top:18px;padding-top:18px;border-top:1px solid #dcdad2;font-size:16px;line-height:1.75;color:var(--mid);text-wrap:balance}#galArt{display:block;margin-top:4px;font-size:var(--sm);line-height:1.6;color:var(--mid)}
 @media(max-width:759px) and (orientation:portrait){
- #gal .bar,#galNav,#galList{padding-inline:18px}#galNav{gap:0;justify-content:space-between}.gcards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 14px}.gcards span{font-size:14px;letter-spacing:.02em;margin-top:7px}.gcards small{display:block;margin:0;line-height:1.3}
- .gview{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;padding:4px 22px 12px}#galFig{grid-row:auto;justify-self:center}#galCard{height:min(47dvh,calc(100dvh - 412px),calc((100vw - 60px)*5/3));border-radius:9px}
- #galTxt{align-self:start;margin-top:14px}#galName{font-size:34px;line-height:1.2;margin-bottom:6px}.gsay{padding-block:5px}.gsay span{font-size:17px;line-height:28px}.gsay b{line-height:28px}#galSay{margin-top:10px;padding-top:10px;font-size:15px}
- .gstep{justify-content:space-between;padding-top:6px}
+ .gbar,#galNav,#galList{padding-inline:18px}.gbar{min-height:56px}#galNav{gap:0;justify-content:space-between}.gcards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 14px}.gcards span{font-size:14px;letter-spacing:.02em;margin-top:7px}.gcards small{display:block;margin:0;line-height:1.3}
+ #galOne{--h:min(calc(100dvh - 384px),calc((100vw - 96px)*5/3))}.gview{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:start;gap:0;padding:0 0 10px}
+ #galFig{padding:4px 0 26px;-webkit-mask:none;mask:none}#galTrack img{border-radius:9px}
+ #galTxt{padding:0 20px}#galName{font-size:34px;line-height:1.2}#galSeg{margin:10px 0 8px}#galSeg button{min-height:36px}#galRead{font-size:18px;line-height:1.6;min-height:3.2em}#galSay{margin-top:10px;padding-top:10px;font-size:15px;line-height:1.65}
 }
-@media(max-height:480px) and (orientation:landscape){#galCard{height:calc(100dvh - 72px)}#galOne .bar{padding-top:0}.gview{padding-bottom:12px}#galName{font-size:32px;margin-bottom:4px}.gsay{padding-block:4px}.gsay span{font-size:16px;line-height:26px}.gsay b{line-height:26px}#galSay{margin-top:8px;padding-top:8px;font-size:15px}.gstep{padding-top:0}#galList section{padding-top:16px}}
+@media(max-height:680px) and (max-width:759px) and (orientation:portrait){#galOne{--h:calc(100dvh - 392px)}#galFig{padding-bottom:18px}#galSeg{margin:6px 0 4px}#galRead{line-height:1.5;min-height:3em}#galSay{margin-top:6px;padding-top:8px}}
+@media(max-height:480px) and (orientation:landscape){.gbar{min-height:48px}#galOne{--h:calc(100dvh - 66px)}.gview{padding-bottom:14px}#galName{font-size:32px}#galSeg{margin:8px 0 6px}#galSeg button{min-height:34px}#galRead{font-size:17px;line-height:1.55;min-height:0}#galSay{margin-top:8px;padding-top:8px;font-size:15px;line-height:1.6}#galList section{padding-top:16px}}
 @media(max-width:560px){dialog .bar{padding:14px 18px 0}#histTip{padding-inline:18px}#hist{padding:0 18px}#histNote{padding:10px 18px 14px}.rec{grid-template-columns:104px minmax(0,1fr);gap:16px;padding:16px 0}.fanlet{--w:48px;--d:27px}.fanlet.n5{--w:44px;--d:14.5px}.rec strong{font-size:21px}.ques{font-size:16px}.names{font-size:var(--xs)}}
 @media(max-height:480px){dialog{max-height:calc(100vh - 16px)}dialog .bar{padding-top:6px}dialog h2{font-size:26px}#histTip{padding-bottom:8px}#histNote{display:none}}
 @media(min-height:481px),(orientation:portrait){
@@ -253,21 +259,22 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
 </main>
 <dialog id="dlg" aria-labelledby="dh"><div class="bar"><h2 id="dh">抽牌记录</h2><button id="closeHist">关闭</button></div><p id="histTip"></p><div id="hist"></div><p id="histNote">只存在这个浏览器里，不会上传。最多留三十次。</p></dialog>
 <dialog id="gal" aria-labelledby="gh">
- <div id="galAll"><div class="bar"><h2 id="gh">收藏馆</h2><button class="shut">关闭</button></div>
+ <div id="galAll"><div class="gbar"><button id="galHome" class="gback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.500 8 12l6.500 6.500"/></svg><span></span></button><h2 id="gh">收藏馆</h2></div>
   <nav id="galNav" aria-label="牌的分类"></nav>
   <div id="galList" tabindex="-1"></div></div>
- <div id="galOne" hidden><div class="bar"><button id="galBack">全部牌</button><button class="shut">关闭</button></div>
-  <div class="gview"><div id="galFig"><img id="galCard" alt="" draggable="false"></div>
-   <div id="galTxt" aria-live="polite"><small id="galKind"></small><h3 id="galName"></h3>
-    <button id="galUp" class="gsay"><b>正位</b><span></span></button><button id="galDown" class="gsay"><b>逆位</b><span></span></button>
-    <p id="galSay"></p><small id="galArt"></small></div>
-   <div class="gstep"><button id="galPrev">上一张</button><button id="galNext">下一张</button></div></div></div>
+ <div id="galOne" hidden><div id="galVeil"></div>
+  <div class="gbar" id="galBar"><button id="galBack" class="gback" aria-label="回到收藏馆"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.500 8 12l6.500 6.500"/></svg><span>收藏馆</span></button></div>
+  <div class="gview"><div id="galFig"><div id="galTrack"></div></div>
+   <div id="galTxt">
+    <div id="galHead"><button id="galPrev" aria-label="上一张"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.500 8 12l6.500 6.500"/></svg></button><div aria-live="polite"><small id="galKind"></small><h3 id="galName"></h3></div><button id="galNext" aria-label="下一张"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button></div>
+    <div id="galSeg" role="radiogroup" aria-label="正逆位"><button id="galUp" role="radio">正位</button><button id="galDown" role="radio">逆位</button></div>
+    <div id="galSwap"><p id="galRead" aria-live="polite"></p><p id="galSay"></p><small id="galArt"></small></div></div></div></div>
 </dialog>
 <!-- 几个文件一起改时把 v 加一，免得浏览器缓存里新旧混用 -->
 <script src="lib/three.min.js"></script>
-<script src="cards.js?v=12"></script>
-<script src="stage.js?v=12"></script>
-<script src="sound.js?v=12"></script>
-<script src="app.js?v=12"></script>
-<script src="gallery.js?v=12"></script>
+<script src="cards.js?v=13"></script>
+<script src="stage.js?v=13"></script>
+<script src="sound.js?v=13"></script>
+<script src="app.js?v=13"></script>
+<script src="gallery.js?v=13"></script>
 </body></html>
