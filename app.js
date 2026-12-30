@@ -9,7 +9,6 @@
     three: { n: '三张', p: ['来路', '现在', '去向'] },
     five: { n: '五张二选一', p: ['现状', '选前者', '选后者', '没看见的', '建议'] },
   };
-  const EG = ['要不要换工作', '这段关系还值得继续吗', '这个月该专注什么'];
   const ACT = {
     0: ['挑一件拖着的事，今天只做十五分钟。', '今天不开新的事。先关掉一件没做完的。'],
     1: ['把那句话说给该听的人。', '先把自己的感受写下来，再决定要不要说。'],
@@ -214,7 +213,7 @@
       b = stageEl.getBoundingClientRect();
     return {
       x: a.left + a.width / 2 - b.left,
-      y: a.top - b.top + a.height * (port() && G.H < 600 ? 0.41 : 0.45),
+      y: a.top - b.top + a.height * (low() ? 0.41 : 0.5),
       w: a.width,
     };
   };
@@ -715,7 +714,13 @@
       const d = deckR();
       if (d.w) dk = d;
     }
-    G.lab = ph === 'ask' ? $('seg').parentNode.getBoundingClientRect() : null;
+    if (ph === 'ask') {
+      // 山水在正中让出一片雾，字和牌都落在里面
+      const a = document.querySelector('h1').getBoundingClientRect(),
+        b = $('seg').parentNode.getBoundingClientRect(),
+        w = Math.min(G.W * (port() ? 1 : 0.5), 760);
+      G.lab = { left: low() ? b.left - 40 : (G.W - w) / 2, width: low() ? b.width + 80 : w, top: a.top, height: b.bottom - a.top };
+    } else G.lab = null;
     moment(tt, dt);
     // 重新抽：桌上的牌先滑出画面，牌堆再从桌沿推上来
     for (const c of G.cards)
@@ -1349,14 +1354,14 @@
     show($('cue'), rd);
     document.body.dataset.ph = ph;
     if (G)
-      ((G.veil = { ask: low() ? 0.68 : 0.4, shuffle: 0.12, draw: 0.5, open: 0.62, read: 0.84 }[ph]),
+      ((G.veil = { ask: low() ? 0.68 : 0.5, shuffle: 0.12, draw: 0.5, open: 0.62, read: 0.84 }[ph]),
         (G.pan.t = (
           G.W / G.H < 1.1
             ? { ask: 0.64, shuffle: 0.6, draw: 0.52, open: 0.48, read: 0.25 }
             : { ask: 0.8, shuffle: 0.62, draw: 0.52, open: 0.44, read: 0.24 }
         )[ph]));
     $('q').placeholder =
-      S.sp === 'five' ? '写下两个选项，例如：留下，还是离开' : '写一件具体的事，也可以不写';
+      S.sp === 'five' ? '写下两个选项，比如留下还是离开' : '写一件事，比如要不要换工作';
     $('seg').innerHTML = Object.entries(SPREAD)
       .map(
         ([i, s]) =>
@@ -1795,14 +1800,6 @@
     }
   };
 
-  $('eg').innerHTML = EG.map((x) => `<button>${x}</button>`).join('');
-  $('eg').onclick = (e) => {
-    if (e.target.tagName === 'BUTTON') {
-      $('q').value = e.target.textContent;
-      S.q = $('q').value;
-      grow();
-    }
-  };
   const setSp = (k, f) => {
     S.sp = k;
     draw();

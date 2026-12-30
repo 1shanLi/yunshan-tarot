@@ -94,19 +94,21 @@ function makeStage(cv, calm) {
         mp: U(new V2(0.5, 0.5)),
         ms: U(0),
         lb: U(new T.Vector4(0.5, 0.5, 0.1, 0)),
+        lh: U(0.075),
         ni: U(0),
         nc: U(new V2(0.5, 0.5)),
         rg: U(new T.Vector4(0.5, 0.5, 0, 0)),
       },
       NO +
-        `uniform sampler2D B,Q;uniform float asp,sc,of,c,t,veil,on,ms;uniform vec2 m,mp;uniform vec4 lb,rg;uniform float ni;uniform vec2 nc;
+        `uniform sampler2D B,Q;uniform float asp,sc,of,c,t,veil,on,ms;uniform vec2 m,mp;uniform vec4 lb,rg;uniform float lh;uniform float ni;uniform vec2 nc;
  float I(vec2 p){float e=smoothstep(0.,.02,p.y)*smoothstep(1.,.985,p.y)*smoothstep(-.02,.01,p.x)*smoothstep(1.02,.99,p.x);p=clamp(p,.003,.997);float k=step(.5,p.x),a=texture2D(B,vec2((p.x-k*.49)/.51,1.-(k+p.y)*.5)).r;return a*a*e;}
  void main(){vec2 a=vec2(asp,1.),u=(v-nc)*(1.-.085*ni*ni*(3.-2.*ni))+nc,p=vec2(c+(u.x-.5)*asp/(sc*${PA}),((1.-u.y)-of)/sc);vec3 q=texture2D(Q,v).rgb;p-=vec2(m.x*mix(.0012,.0085,clamp(p.y,0.,1.)),-m.y*.006*p.y);
  vec2 z=vec2(p.x*${PA},p.y);float d=I(p),f1=fb(vec2(z.x*1.9-t*.020,z.y*6.5+t*.006)),f2=fb(vec2(z.x*3.1+t*.013+5.,z.y*9.-t*.004));
  float ms1=smoothstep(.44,.74,f1)*.80+smoothstep(.52,.78,f2)*.40;ms1*=smoothstep(.20,.36,p.y)*smoothstep(.98,.60,p.y);vec2 o=(v-mp)*a;ms1*=1.-ms*.92*exp(-dot(o,o)*16.);d*=1.-clamp(ms1,0.,.93);
+ d*=1.-.4*lb.w; // 首页的山水只作衬景
  float w=clamp(on*1.75-(1.-v.x)*.9-fb(v*a*5.)*.5,0.,1.);d*=smoothstep(0.,.35,w);float d0=d,rr=(length((v-rg.xy)*a)-rg.z+(fb(v*a*7.)-.5)*.10)/(.05+rg.z*.16),wv=rg.w*exp(-rr*rr);
  vec2 e=(v-vec2(.5,.56))*vec2(1.15,1.25);float ve=clamp(veil*exp(-dot(e,e)*4.5)+veil*.22,0.,.95);
- vec2 l=(v-lb.xy)/vec2(lb.z,.075);d*=(1.-ve)*(.92+.16*q.b)*(1.-lb.w*.82*exp(-dot(l,l)*dot(l,l)*.7));d*=1.+wv*1.1;
+ vec2 l=(v-lb.xy)/vec2(lb.z,lh);d*=(1.-ve)*(.92+.16*q.b)*(1.-lb.w*.82*exp(-dot(l,l)*dot(l,l)*.7));d*=1.+wv*1.1;
  vec3 pp=vec3(.968,.962,.942)*(1.-.022*q.r-.022*q.b-.018*(q.g-.4));vec3 k=pp*exp(-3.05*d*vec3(1.,.985,.95));
  k=mix(k,vec3(.969,.969,.957),smoothstep(.30,.03,v.y)*smoothstep(.70,.80,veil)); // 入夜：墨从牌下洇满整张纸，山水反白，像一张拓片
  if(ni>.001){vec2 o2=(v-nc)*a;float r=length(o2),n=fb(v*a*4.5+2.)*.42+fb(v*a*17.)*.13+q.b*.12,N=ni*(length(a)+.85)-r-n,on2=smoothstep(0.,.13,N);
@@ -731,6 +733,7 @@ function makeStage(cv, calm) {
         q.x = (l.left + l.width / 2) / W;
         q.y = 1 - (l.top + l.height / 2) / H;
         q.z = (l.width / W) * 0.62 + 0.02;
+        B.lh.value = Math.max(0.075, (l.height / H) * 0.62);
       }
       q.w += ((l ? 1 : 0) - q.w) * Math.min(1, dt * 4);
     }

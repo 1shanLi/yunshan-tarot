@@ -27,33 +27,32 @@ claude-header button{font-size:15px;letter-spacing:.06em;white-space:nowrap;padd
 claude-header{position:absolute;inset:0 0 auto;z-index:3}
 claude-header b{font:400 27px/1 var(--brush)}
 #gl{position:absolute;inset:0 0 auto;width:100%;height:100vh;height:100svh;display:block;background:var(--bg)}
-.nogl #gl{display:none}.nogl #stage{background-size:cover}.nogl #stage::before{content:"";position:absolute;inset:0;z-index:-1;background:rgb(var(--fog)/.62);opacity:0;transition:opacity .8s}.nogl[data-ph=read] #stage::before{opacity:1}
+.nogl #gl{display:none}.nogl #stage{background-size:cover}.nogl #stage::before{content:"";position:absolute;inset:0;z-index:-1;background:rgb(var(--fog)/.62);opacity:0;transition:opacity .8s}.nogl[data-ph=read] #stage::before,.nogl[data-ph=ask] #stage::before{opacity:1}.nogl #deal{width:auto;height:auto;margin-top:clamp(24px,6svh,60px)}
 #stage{position:relative;z-index:1;min-height:100vh;min-height:100svh;padding:56px 16px 0;display:flex;flex-direction:column;align-items:center;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 [data-ph=draw] #stage,[data-ph=open] #stage,.zoom #stage{touch-action:none}#stage{cursor:grab}#stage.pan{cursor:grabbing}
 [data-ph=read] #stage{min-height:86vh;min-height:86svh}
-#askView{flex:1;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.8svh,18px);width:100%;padding-top:clamp(4px,6svh,64px)}
+/* 首页只有两组：上面问，下面抽，牌在正中；牌阵和逆位是次要的，放在最后一行 */
+#askView{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;padding:0 0 clamp(10px,3svh,40px)}
 h1,.verdict{font:400 clamp(44px,7.4vw,84px)/1.12 var(--brush);text-wrap:balance}
 h1 span,.verdict span{display:inline-block;animation:ink .9s cubic-bezier(.2,.7,.2,1) both}
 .verdict .pn{margin-inline:-.18em -.14em}
 @keyframes ink{from{opacity:0;transform:scale(1.35) translateY(-.08em)}}
-.verdict{font-size:clamp(34px,5vw,60px);max-width:16em}
-#q{font-size:18px;letter-spacing:.03em;width:min(560px,100%);resize:none;text-align:center;background:none;border:0;border-bottom:1px solid var(--ink);padding:8px 4px;line-height:1.6;min-height:max(44px,calc(1.6em + 17px));overflow:hidden;transition:box-shadow .25s;user-select:text;-webkit-user-select:text}
+.verdict{font-size:clamp(34px,5vw,60px);max-width:16em}h1{font-size:clamp(48px,min(13vw,11svh),112px)}
+#q{font-size:18px;letter-spacing:.03em;width:min(460px,100%);margin-top:clamp(6px,1.6svh,18px);resize:none;text-align:center;background:none;border:0;border-bottom:1px solid #8b8b86;padding:8px 4px;line-height:1.6;min-height:max(44px,calc(1.6em + 17px));overflow:hidden;transition:box-shadow .25s;user-select:text;-webkit-user-select:text}
 #q:focus,#fq:focus{outline:none;box-shadow:0 1.5px 0 currentColor}
 #q::placeholder{color:#55554f}
 .row{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px}
-.eg button{font-size:var(--sm);letter-spacing:.03em;color:#4a4a46;text-decoration:underline;text-decoration-color:#a9a9a4;text-underline-offset:5px}
-.eg button:hover{color:var(--ink)}
-.opt{gap:0 26px;align-items:center}
+.opt{gap:0 18px;align-items:center;margin-top:clamp(4px,1.2svh,14px);font-size:var(--sm)}
 .seg{display:flex}
 .seg button{padding:0 14px;letter-spacing:.06em;color:#55554f;position:relative}
-.seg button::after{content:"";position:absolute;left:12px;right:12px;bottom:7px;height:3px;background:var(--ink);border-radius:60% 40% 50% 30%/100% 60% 100% 40%;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.seg button::after{content:"";position:absolute;left:12px;right:12px;bottom:8px;height:2.5px;background:var(--ink);border-radius:60% 40% 50% 30%/100% 60% 100% 40%;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
 .seg [aria-checked=true]{color:var(--ink)}.seg [aria-checked=true]::after{transform:rotate(-.6deg)}
-label.rev{display:flex;align-items:center;gap:9px;letter-spacing:.06em;color:#4a4a46;min-height:44px;cursor:pointer}
-label.rev input{appearance:none;width:16px;height:16px;border:1px solid var(--ink);margin:0;cursor:pointer}
+label.rev{display:flex;align-items:center;gap:8px;letter-spacing:.06em;color:#55554f;min-height:44px;cursor:pointer}
+label.rev input{appearance:none;width:14px;height:14px;border:1px solid #55554f;margin:0;cursor:pointer}
 label.rev input:checked{background:var(--ink);box-shadow:inset 0 0 0 3px var(--bg)}
-#deal{margin-top:auto;width:clamp(190px,30svh,290px);height:clamp(190px,34svh,330px);display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(12px,1.8svh)}
-#deal span{font-size:15px;line-height:1.3;letter-spacing:.14em;padding:8px 34px 8px calc(34px + .14em);background:var(--mist);color:#33332f;white-space:nowrap;transition:letter-spacing .4s,color .4s,opacity .9s .5s}
-#deal:hover span{letter-spacing:.2em;color:var(--ink)}#deal:focus-visible{outline:none}#deal:focus-visible span{text-decoration:underline;text-underline-offset:5px}
+#deal{margin-top:clamp(12px,3.4svh,40px);width:clamp(176px,32.5svh,340px);height:clamp(250px,46svh,500px);display:flex;align-items:flex-end;justify-content:center}
+#deal span{font:400 27px/1 var(--brush);letter-spacing:.24em;padding:14px 34px 15px calc(34px + .24em);background:var(--red);color:#fbf8f1;border-radius:5px 3px 6px 3px/3px 6px 3px 5px;box-shadow:inset 0 0 0 4px var(--red),inset 0 0 0 5px rgb(251 248 241/.5);white-space:nowrap;transition:background .3s,transform .3s}
+#deal:hover span{background:#8d1f15;box-shadow:inset 0 0 0 4px #8d1f15,inset 0 0 0 5px rgb(251 248 241/.7)}#deal:active span{transform:scale(.97)}#deal:focus-visible{outline:none}#deal:focus-visible span{outline:2px solid var(--ink);outline-offset:4px}
 #table{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.8svh,18px);padding-top:clamp(2px,2svh,22px)}
 [data-ph=read] #table{justify-content:center;padding-bottom:8px}
 .top,.bot{display:contents}#head{display:grid;gap:8px;justify-items:center}
@@ -160,13 +159,12 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
  #zp{left:24px;right:24px;top:auto;bottom:max(20px,4svh);transform:none;text-align:center}#zp h3{font-size:36px}#zs{padding-left:.2em}#zp p{margin:4px auto 10px;font-size:18px;line-height:1.75;max-height:24svh;overflow:auto}#zc{margin:0 0 12px;padding-top:10px;font-size:15px;line-height:1.7;text-wrap:balance}#za{font-size:13px}claude-header{gap:2px;padding:6px 8px 6px 16px}claude-header b{font-size:22px;min-width:0;overflow:hidden;line-height:1.3}claude-header button{flex:none;width:38px;height:44px;padding:0;margin:0;display:grid;place-items:center}claude-header button[hidden]{display:none}claude-header svg{display:block}claude-header span{display:none}
 }
 @media(max-height:480px) and (orientation:landscape){
- #askView{display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto auto auto;align-content:center;justify-items:center;gap:10px 12px;padding:0}#askView h1{font-size:44px}
- #deal{grid-column:2;grid-row:1/4;margin:0;width:168px;height:calc(100svh - 64px);padding-bottom:8px}
+ #askView{display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto auto auto;align-content:center;justify-items:center;gap:10px 12px;padding:0}#askView h1{font-size:44px}#q,.opt{margin-top:0}
+ #deal{grid-column:2;grid-row:1/4;margin:0;width:168px;height:calc(100svh - 84px)}#deal span{font-size:23px;padding-block:9px 10px}
  [data-ph=draw] .asked,[data-ph=read] .asked,[data-ph=draw] #hint{display:none!important}#table{padding-top:0;gap:6px}.verdict{font-size:32px}.sum{font-size:14px}#head{gap:2px}
  #swap{position:absolute;right:12px;bottom:4px}.slots,.slots.n1,.slots.n5{--s:min(20svh,13vw)}[data-ph=read] .slots,[data-ph=read] .n1,[data-ph=read] .n5{--s:min(22svh,13vw)}.slot i{margin-bottom:9px}.slot b{font-size:16px}.n5 b{font-size:14px;margin-inline:-6px}.slot small::before{margin:-8px auto 2px}
  #mom{left:46%;justify-content:center;padding:0 24px}#zp{left:46%;right:24px}#zp h3{font-size:36px}#zp p{margin:4px 0 12px;font-size:17px;max-height:34svh;overflow:auto}
 }
-@media(max-height:760px) and (min-width:760px),(max-height:620px){.eg{display:none}}
 /* 刚进来时屏幕中间的喇叭：浏览器要等一次点击才许出声 */
 #ear{position:fixed;left:50%;top:50%;z-index:4;width:168px;height:168px;margin:-112px 0 0 -84px;display:grid;place-items:center;transition:opacity .7s,transform .9s cubic-bezier(.2,.7,.2,1)}
 #ear::before{content:"";position:absolute;inset:-78px -92px -96px;background:radial-gradient(closest-side,rgba(241,240,236,.96) 50%,rgba(241,240,236,0));pointer-events:none}
@@ -191,10 +189,9 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
   <div id="mom" aria-live="polite"><p id="mp"></p><h2 id="mn"></h2><p id="mt"></p></div>
   <section id="askView">
    <h1>你想问什么</h1>
-   <textarea id="q" rows="1" maxlength="200" aria-label="你想问的事" placeholder="写一件具体的事，也可以不写"></textarea>
-   <div class="row eg" id="eg"></div>
+   <textarea id="q" rows="1" maxlength="200" aria-label="你想问的事" placeholder="写一件事，比如要不要换工作"></textarea>
+   <button id="deal"><span>洗牌</span></button>
    <div class="row opt"><div class="seg" id="seg" role="radiogroup" aria-label="牌阵"></div><label class="rev"><input type="checkbox" id="rev" checked>包含逆位</label></div>
-   <button id="deal"><span>点牌堆，洗牌</span></button>
   </section>
   <section id="table" hidden>
    <div class="top"><p class="asked"></p>
@@ -223,8 +220,8 @@ dialog .bar button{font-size:15px;letter-spacing:.06em;color:#4a4a46;padding:0 8
 <dialog id="dlg" aria-labelledby="dh"><div class="bar"><h2 id="dh">抽牌记录</h2><button id="closeHist">关闭</button></div><p id="histTip"></p><div id="hist"></div><p id="histNote">只存在这个浏览器里，不会上传。最多留三十次。</p></dialog>
 <!-- 几个文件一起改时把 v 加一，免得浏览器缓存里新旧混用 -->
 <script src="lib/three.min.js"></script>
-<script src="cards.js?v=8"></script>
-<script src="stage.js?v=8"></script>
-<script src="sound.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="cards.js?v=9"></script>
+<script src="stage.js?v=9"></script>
+<script src="sound.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body></html>
