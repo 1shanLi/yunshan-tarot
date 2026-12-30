@@ -9,6 +9,19 @@
     three: { n: '三张', p: ['来路', '现在', '去向'] },
     five: { n: '五张二选一', p: ['现状', '选前者', '选后者', '没看见的', '建议'] },
   };
+  // 输入框里的例子，每次进来随机换一个。写短一点，小手机上要放得进一行
+  const EG = {
+      one: ['要不要换工作', '这段关系还值得继续吗', '这个月该专注什么', '该不该主动联系那个人', '最近为什么总觉得累', '这笔钱该不该花', '怎么跟家里人开口', '手上这件事还要坚持吗', '我到底在怕什么', '下一步先做哪件事', '要不要搬去别的城市', '那句话该不该说出口', '我是不是想太多了', '这次机会要不要接'],
+      five: ['留下还是离开', '说出来还是算了', '回老家还是留在这里', '继续等还是往前走', '读书还是工作', '接受还是拒绝', '现在买还是再等等', '一个人做还是找人一起'],
+    },
+    egs = {};
+  const eg = () => {
+    for (const k in EG) {
+      const L = EG[k].filter((x) => x !== egs[k]);
+      egs[k] = L[Math.floor(Math.random() * L.length)];
+    }
+  };
+  eg();
   const ACT = {
     0: ['挑一件拖着的事，今天只做十五分钟。', '今天不开新的事。先关掉一件没做完的。'],
     1: ['把那句话说给该听的人。', '先把自己的感受写下来，再决定要不要说。'],
@@ -185,15 +198,19 @@
   // —— 牌的站位
   const port = () => G.W < 760 && G.H > G.W,
     low = () => G.H < 480 && G.W > G.H; // 手机竖屏、手机横屏
+  const finger = matchMedia('(pointer:coarse)');
   const fanG = () => {
     const w = G.W,
       h = G.H,
-      cw = low() ? cl(h * 0.26, 78, 104) : w < 600 ? cl(w * 0.29, 84, 124) : cl(h * 0.155, 104, 138),
-      R = Math.max(660, Math.min(1500, w * 1.02));
+      cw = low() ? cl(h * 0.26, 78, 104) : w < 600 ? cl(w * 0.32, 96, 132) : cl(h * 0.155, 104, 138),
+      R = Math.max(port() ? 820 : 660, Math.min(1500, w * 1.02)),
+      // 相邻两张露出多少。手指点的地方要大，所以手机和平板上排得疏，一屏只看见十来张，其余的左右拨
+      sp = port() && w < 600 ? 44 : low() ? 38 : finger.matches ? 36 : cl(w / 84, 24, 32);
     return {
       cw,
       R,
-      step: (w < 600 ? 22 : 24) / R,
+      step: sp / R,
+      nudge: Math.min(sp, 26) / R, // 让位、荡开的幅度，不跟着变疏
       top: h - (low() ? h * 0.36 : port() ? cl(h * 0.31, 164, 300) : cl(h * 0.29, 168, 270)),
     };
   };
@@ -327,7 +344,7 @@
     r = 0.11 * Math.tanh(r * 1.2); // 只是微微起伏，几道叠在一起也有个限度
     const h = i - hand.i;
     r += 0.07 * hand.on * Math.exp((-h * h) / 20);
-    return [r * (low() ? 0.65 : 1) * g.cw, a * g.step, Math.min(0.35, 0.4 * top)];
+    return [r * (low() ? 0.65 : 1) * g.cw, a * g.nudge, Math.min(0.35, 0.4 * top)];
   }
   function restless(g, fr, tt, dt, act, touch) {
     stirOn += ((act ? 1 : 0) - stirOn) * Math.min(1, dt * 3.5);
@@ -514,19 +531,19 @@
       for (const x of outs) {
         // 抽走的那张滑出去之前，旁边的先别合上
         const j = i - x.i;
-        if (j) aa += (j > 0 ? 2.4 : -0.9) * g.step * (1 - ease(x.q.r / (g.cw * 1.5))) * Math.exp((1 - Math.abs(j)) / 3.2);
+        if (j) aa += (j > 0 ? 2.4 : -0.9) * g.nudge * (1 - ease(x.q.r / (g.cw * 1.5))) * Math.exp((1 - Math.abs(j)) / 3.2);
       }
       if (guest && !b) {
         // 旁边的牌先松开一条缝，等它滑进来再合上
         const j = i - guest.i,
           o = ease((tt - B.t - B.tc + 0.45) / 0.5) * ease(guest.q.r / (g.cw * 1.1));
-        aa += (j > 0 ? 1.7 : -0.9) * g.step * o * Math.exp((1 - Math.abs(j)) / 3);
+        aa += (j > 0 ? 1.7 : -0.9) * g.nudge * o * Math.exp((1 - Math.abs(j)) / 3);
       }
       if (lit && !c.fly && !b) {
         // 选中的牌沿扇骨往外滑，压在它上面的几张让开得多一些。脾气不同，滑出多少、快慢都不同
         if (!d) {
           ra = g.cw * (low() ? 0.2 + 0.1 * m : 0.36 + 0.24 * m); // 横屏矮，滑多了会盖住牌位的字
-        } else aa += d > 0 ? g.step * 2.5 * Math.exp(-(d - 1) / 3.2) : -g.step * 0.9 * Math.exp((d + 1) / 3.2);
+        } else aa += d > 0 ? g.nudge * 2.5 * Math.exp(-(d - 1) / 3.2) : -g.nudge * 0.9 * Math.exp((d + 1) / 3.2);
       }
       c.off = off;
       c.glow = pull || (lit && !d) || c.fly ? 1 : 0;
@@ -603,9 +620,11 @@
         w = (i - 38.5 * me) * gp;
       q.h = calm ? 0 : (q.h || 0) + ((pull ? 1 : 0) - (q.h || 0)) * Math.min(1, dt * 14); // 拿在手里的姿态，松手后慢慢放平
       if (pull) {
-        const [X, Y] = onPlane(fr, w, wx(px), wy(py) + 10);
-        spr(q, 'x', X - u0, 260, 26, dt);
-        spr(q, 'y', Y - v0, 260, 26, dt);
+        // 手捏在牌的哪里，就一直捏在哪里
+        const [X, Y] = onPlane(fr, w, wx(px), wy(py));
+        dn.grip ||= [X - u0 - q.x, Y - v0 - q.y];
+        spr(q, 'x', X - dn.grip[0] - u0, 260, 26, dt);
+        spr(q, 'y', Y - dn.grip[1] - v0, 260, 26, dt);
       } else if (!c.fly && (q.x || q.y || q.vx || q.vy)) {
         spr(q, 'x', 0, 120, 20, dt);
         spr(q, 'y', 0, 120, 20, dt);
@@ -1340,6 +1359,7 @@
       }),
     );
   };
+  let was = 'ask';
   function draw() {
     const rd = ph === 'read',
       A = ph === 'ask';
@@ -1360,8 +1380,9 @@
             ? { ask: 0.64, shuffle: 0.6, draw: 0.52, open: 0.48, read: 0.25 }
             : { ask: 0.8, shuffle: 0.62, draw: 0.52, open: 0.44, read: 0.24 }
         )[ph]));
-    $('q').placeholder =
-      S.sp === 'five' ? '写下两个选项，比如留下还是离开' : '写一件事，比如要不要换工作';
+    if (A && was !== 'ask') eg();
+    was = ph;
+    $('q').placeholder = '比如，' + (S.sp === 'five' ? egs.five : egs.one);
     $('seg').innerHTML = Object.entries(SPREAD)
       .map(
         ([i, s]) =>
@@ -1436,20 +1457,31 @@
   }
   // —— 手势
   const inFan = (i) => !S.taken.includes(i) && !G.cards[i].back;
+  // 指针底下是哪张牌：从眼睛往指针引一条线，看先碰到哪张画出来的牌。看见的是哪张，选中的就是哪张
   const at = () => {
     if (ph === 'draw' && !calm && now - t0 < 1.5) return -1;
-    const g = fanG(),
-      x = px - G.W / 2,
-      y = g.top + g.cw * 0.83 + g.R - py,
-      rr = Math.hypot(x, y);
-    if (rr > g.R + g.cw * 1.0 + (hov >= 0 ? g.cw * 0.3 : 0)) return -1;
-    let i = Math.round((Math.atan2(x, y) - rot) / g.step + 38.5 + ((g.cw * 0.32) / g.R / g.step) * -1);
-    i = cl(i, 0, 77);
-    for (let d = 0; d < 78; d++) {
-      if (i - d >= 0 && inFan(i - d)) return i - d;
-      if (i + d < 78 && inFan(i + d)) return i + d;
+    const X = px - G.W / 2,
+      Y = G.H / 2 - py,
+      D = G.D;
+    let hit = -1,
+      near = 1e9;
+    for (const c of G.cards) {
+      if (!c.kin || !c.mat || !inFan(c.i)) continue;
+      const m = c.mat.elements,
+        dot = (k, x, y, z) => m[k] * x + m[k + 1] * y + m[k + 2] * z,
+        t = -dot(8, -m[12], -m[13], D - m[14]) / dot(8, X, Y, -D),
+        q = [X * t - m[12], Y * t - m[13], D - D * t - m[14]],
+        ss = dot(0, m[0], m[1], m[2]),
+        u = dot(0, ...q) / ss,
+        v = dot(4, ...q) / ss,
+        // 正选着的那张滑出去以后，牌底原来的地方还算它的，免得来回跳
+        low_ = -0.8333 - (c.i === hov ? Math.max(0, c.q?.r || 0) / Math.sqrt(ss) : 0);
+      if (t > 0 && t < near && Math.abs(u) <= 0.5 && v <= 0.8333 && v >= low_) {
+        near = t;
+        hit = c.i;
+      }
     }
-    return -1;
+    return hit;
   };
   const hitSlot = () => {
     for (let k = 0; k < need(); k++) {
@@ -1485,7 +1517,7 @@
         return;
       }
       if (dn.fan >= 0 && dn.pull == null && !dn.pan && Math.hypot(dx, dy) > 8) {
-        if (dy < -6 && -dy > Math.abs(dx) * 0.8) {
+        if (!dn.miss && dy < -6 && -dy > Math.abs(dx) * 0.8) {
           if (!airy() && !G.cards.some((c) => c.back || c.fly)) dn.pull = dn.fan;
         } else dn.pan = true;
         hov = -1;
@@ -1535,10 +1567,10 @@
     }
     if (ph === 'draw') {
       const i = at();
-      if (i >= 0) {
+      if (i >= 0 || (py > fanG().top && hitSlot() < 0)) {
         hov = i;
         rv = 0;
-        dn = { ...o, fan: i };
+        dn = { ...o, fan: Math.max(i, 0), miss: i < 0 }; // 按在牌扇的空处，只能拨，不抽牌
         try {
           stageEl.setPointerCapture(e.pointerId);
         } catch {}
@@ -1591,7 +1623,7 @@
       return;
     }
     if (d.fan >= 0) {
-      if (ok && !d.pan) pick(d.fan);
+      if (ok && !d.pan && !d.miss) pick(d.fan);
       else hov = -1;
       return;
     }
