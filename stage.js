@@ -9,7 +9,7 @@ const pic = (n) =>
     };
     if (window.INK?.[n]) return go();
     const s = document.createElement('script');
-    s.src = `ink/${n}.js?v=9`; // 换过牌面就把版本号加一
+    s.src = `ink/${n}.js?v=10`; // 换过牌面就把版本号加一
     s.onload = go;
     s.onerror = no;
     document.head.append(s);
@@ -599,7 +599,7 @@ function makeStage(cv, calm) {
   new IntersectionObserver((e) => (seen = e[0].isIntersecting)).observe(cv);
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!seen || document.hidden || gal.open) { // 收藏馆铺满一屏时，后面不必画
+    if (!seen || document.hidden || (gal.open && gal.className !== 'bye')) { // 收藏馆铺满一屏时，后面不必画
       last = now;
       return;
     }

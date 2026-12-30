@@ -26,12 +26,12 @@ All paintings are open-access works marked CC0 / public domain by the museums th
 | 11 | 正义 | 十王图·业镜 | 南宋 金处士 | [大都会艺术博物馆 30.76.293](https://www.metmuseum.org/art/collection/search/44509) |
 | 12 | 倒吊人 | 悬猿图 | 南宋 夏圭 | [克利夫兰艺术博物馆 1978.1](https://www.clevelandart.org/art/1978.1) |
 | 13 | 死神 | 古木寒鸦图 | 元 罗稚川 | [大都会艺术博物馆 1973.121.6](https://www.metmuseum.org/art/collection/search/41193) |
-| 14 | 节制 | 听琴图 | 南宋 刘松年 | [克利夫兰艺术博物馆 1983.85](https://www.clevelandart.org/art/1983.85) |
+| 14 | 节制 | 卢仝煮茶图 | 清 闵贞 | [克利夫兰艺术博物馆 1985.71.2](https://www.clevelandart.org/art/1985.71.2) |
 | 15 | 恶魔 | 搜山图 | 南宋 佚名 | [克利夫兰艺术博物馆 2004.1.43](https://www.clevelandart.org/art/2004.1.43) |
-| 16 | 高塔 | 虎丘十二景·云岩寺塔 | 明 沈周 | [克利夫兰艺术博物馆 1964.371.7](https://www.clevelandart.org/art/1964.371.7) |
+| 16 | 高塔 | 赤壁鏖兵图 | 清 佚名 | [克利夫兰艺术博物馆 2025.97](https://www.clevelandart.org/art/2025.97) |
 | 17 | 星星 | 南北斗星君图 | 明 佚名 | [大都会艺术博物馆 2012.525](https://www.metmuseum.org/art/collection/search/44698) |
 | 18 | 月亮 | 苇渚醉渔图 | 明 唐寅 | [大都会艺术博物馆 1989.363.55](https://www.metmuseum.org/art/collection/search/45760) |
-| 19 | 太阳 | 九歌图·东君 | 元 赵孟頫（传） | [大都会艺术博物馆 1973.121.15a–p](https://www.metmuseum.org/art/collection/search/40511) |
+| 19 | 太阳 | 凤凰图 | 明 林良（传） | [大都会艺术博物馆 48.20](https://www.metmuseum.org/art/collection/search/51754) |
 | 20 | 审判 | 阿弥陀三尊图 | 明 佚名 | [克利夫兰艺术博物馆 1961.135](https://www.clevelandart.org/art/1961.135) |
 | 21 | 世界 | 溪山无尽图 | 北宋至金 佚名 | [克利夫兰艺术博物馆 1953.126](https://www.clevelandart.org/art/1953.126) |
 | 22 | 权杖一 | 海棠图 | 明 沈周 | [克利夫兰艺术博物馆 1997.101](https://www.clevelandart.org/art/1997.101) |

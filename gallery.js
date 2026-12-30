@@ -1,13 +1,16 @@
 // 收藏馆：78 张牌正面朝上，按大牌和四种花色排开，点一张看大图、正逆位和画的出处。
 // 只是用来翻看，和抽牌互不影响：打开它不会动桌上的牌，也看不出牌扇里哪张是哪张
 //
+// 里面没有按钮，直接碰牌：点一张拿起来，左右拨着看，再点一下或往下拉，放回原处。
+// 在最上面再往下拉，或点页头的字，就离开收藏馆。
+//
 // 一共三层：首页或牌桌 → 全部牌 → 单张。进一层就在浏览历史里记一层，
-// 所以左上角的返回、Esc、手机的返回键和返回手势都是同一件事：退一层，不多退
+// 所以放回去、Esc、手机的返回键和返回手势都是同一件事：退一层，不多退
 {
   const $ = (id) => document.getElementById(id),
     el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text }),
     calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
-    small = (id) => `ink/small/${id}.webp?v=2`, // 换过牌面要重新生成小图，见 README
+    small = (id) => `ink/small/${id}.webp?v=3`, // 换过牌面要重新生成小图，见 README
     ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'],
     ROOMS = [
       ['大牌', '二十二张，也叫大阿尔卡那。讲大事和转折。'],
@@ -22,9 +25,12 @@
     one = $('galOne'),
     fig = $('galFig'),
     track = $('galTrack'),
+    head = document.querySelector('claude-header'), // 页头一直留着
+    name = head.querySelector('b'),
     EASE = 'cubic-bezier(.22,.7,.2,1)',
-    others = [...document.body.children].filter((e) => e !== gal && !/^(SCRIPT|STYLE)$/.test(e.tagName));
+    others = [...document.body.children].filter((e) => e !== gal && e !== head && !/^(SCRIPT|STYLE)$/.test(e.tagName));
   let at = -1, // 正在看哪张；-1 是全部牌
+    when = 0, // 上次进退一层的时刻
     turned = false,
     top = 0; // 上次翻到哪里
 
@@ -89,27 +95,31 @@
       s.src = small(id);
       slides.set(id, s);
       track.append(s);
-      pic(id).then(
-        (i) => slides.get(id) === s && (s.src = i.src),
-        () => {}, // 大图读不到，就留着小图
-      );
       return s;
     },
-    gap = () => track.offsetWidth + Math.max(16, track.offsetWidth * 0.07),
+    gap = () => track.offsetWidth * 0.94 + 14,
     draw = () => {
       const w = gap(),
-        c = Math.round(pos);
+        c = Math.round(pos),
+        n = Math.ceil(fig.offsetWidth / 2 / w + 0.4); // 屏幕多宽就摆多少张
       for (const [id, s] of slides)
-        if (Math.abs(id - c) > 2) {
+        if (Math.abs(id - c) > n + 1) {
           s.remove();
           slides.delete(id);
         }
-      for (let id = Math.max(0, c - 1); id <= Math.min(77, c + 1); id++) slide(id);
+      for (let id = Math.max(0, c - n); id <= Math.min(77, c + n); id++) slide(id);
       for (const [id, s] of slides) {
         const d = id - pos,
           k = Math.min(1, Math.abs(d));
-        s.style.transform = `translateX(${d * w}px) scale(${1 - k * 0.08})`;
-        s.style.opacity = 1 - k * 0.6;
+        s.style.transform = `translateX(${d * w}px) scale(${1 - k * 0.14})`;
+        s.style.opacity = 1 - k * 0.5;
+        if (Math.abs(d) < 1.5 && !s.big) {
+          s.big = true; // 快到跟前了才读大图
+          pic(id).then(
+            (i) => slides.get(id) === s && (s.src = i.src),
+            () => {}, // 读不到，就留着小图
+          );
+        }
         s.classList.toggle('dn', turned && id === at);
         s.alt = id === at ? `${DECK[id].name}的牌面：${ART[id].y}` : '';
       }
@@ -149,11 +159,8 @@
 
   const turn = (v) => {
     turned = v;
-    $('galUp').setAttribute('aria-checked', !v);
-    $('galDown').setAttribute('aria-checked', v);
-    $('galUp').tabIndex = v ? -1 : 0;
-    $('galDown').tabIndex = v ? 0 : -1;
-    $('galRead').textContent = DECK[at][v ? 'down' : 'up'];
+    $('galUp').setAttribute('aria-pressed', !v);
+    $('galDown').setAttribute('aria-pressed', v);
     slides.get(at)?.classList.toggle('dn', v);
   };
   // 换成第 id 张：文字马上换，牌由 settle 滑过去
@@ -166,19 +173,20 @@
     goal = id;
     $('galKind').textContent = k ? `${ROOMS[k][0]}　${n} / 14` : `大牌　${ROMAN[c.major]}`;
     $('galName').textContent = c.name;
+    $('galUp').lastChild.textContent = c.up;
+    $('galDown').lastChild.textContent = c.down;
     $('galSay').textContent = a.y;
     $('galArt').textContent = `${a.a}《${a.t}》，${a.m}藏`;
-    $('galPrev').disabled = id === 0;
-    $('galNext').disabled = id === 77;
     turn(false);
     $('galTxt').scrollTop = 0;
     if (!calm) $('galSwap').animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   };
-  const step = (d) => {
-    const id = Math.min(77, Math.max(0, at + d));
-    if (at < 0 || id === at) return settle();
-    mem({ gal: id }, true); // 左右换牌不算进了一层，返回时直接回全部牌
-    show(id);
+  const go = (id) => {
+    id = Math.min(77, Math.max(0, id));
+    if (at >= 0 && id !== at) {
+      mem({ gal: id }, true); // 左右换牌不算进了一层，放回去时直接回全部牌
+      show(id);
+    }
     settle();
   };
   // 牌在小图和大图之间飞：进来从那张小图放大，退出时缩回正在看的那张
@@ -201,7 +209,7 @@
     const A = [
       track.animate([{ transform: out ? big : small }, { transform: out ? small : 'none' }], o),
       $('galVeil').animate([{ opacity: out ? from : 0 }, { opacity: out ? 0 : 1 }], { ...o, duration: out ? 380 : 420 }),
-      ...[$('galBar'), $('galTxt')].map((e) => e.animate([{ opacity: out ? from : 0 }, { opacity: out ? 0 : 1 }], { duration: out ? 160 : 420, delay: out ? 0 : 140, fill: 'both' })),
+      $('galTxt').animate([{ opacity: out ? from : 0 }, { opacity: out ? 0 : 1 }], { duration: out ? 160 : 420, delay: out ? 0 : 140, fill: 'both' }),
     ];
     const end = (flying = () => {
       if (flying !== end) return;
@@ -240,7 +248,10 @@
     draw();
     thumb(id).scrollIntoView({ block: 'nearest' });
     if (!calm) fly(id, false);
-    $('galBack').focus({ preventScroll: true });
+    when = performance.now(); // 连点两下，不会刚拿起来又放回去
+    fig.focus({ preventScroll: true });
+    say();
+    tip();
   };
   const back = () => {
     if (at < 0) return;
@@ -255,29 +266,59 @@
     $('galAll').inert = false;
     b.scrollIntoView({ block: 'nearest' }); // 看到哪张，就回到哪张
     b.focus({ preventScroll: true });
+    $('galTip').classList.remove('on');
+    say();
     if (calm) shut();
     else fly(id, true);
   };
+  // 头一次拿起牌，提一句怎么拨、怎么放；放回去过一次，就不再提
+  let told = false;
+  const tip = () => {
+    try {
+      told ||= !!localStorage.getItem('yunshan-gal');
+      localStorage.setItem('yunshan-gal', 1);
+    } catch {}
+    if (told) return;
+    told = true;
+    $('galTip').classList.add('on');
+    setTimeout(() => $('galTip').classList.remove('on'), 5200);
+  };
+  const say = () => $('openGal').setAttribute('aria-label', gal.open ? (at < 0 ? '离开收藏馆' : '放回去，看全部牌') : '收藏馆');
+  let bye = null;
   const open = () => {
+    bye?.();
     if (gal.open) return;
-    const n = document.body.dataset.ph === 'ask' ? '首页' : '牌桌';
-    $('galHome').lastChild.textContent = n;
-    $('galHome').setAttribute('aria-label', '回到' + n);
     // 不用 showModal：安卓的返回键会被它截走，直接关掉整个收藏馆
     others.forEach((e) => (e.inert = true));
+    document.body.classList.add('ingal');
     gal.show();
     if (!list.children.length) build();
     list.scrollTop = top;
     mark();
     list.focus({ preventScroll: true });
+    say();
   };
   const leave = () => {
-    if (!gal.open) return;
+    if (!gal.open || bye) return;
     if (at >= 0) back();
     flying?.();
     top = list.scrollTop;
-    gal.close();
     others.forEach((e) => (e.inert = false));
+    document.body.classList.remove('ingal');
+    gal.classList.add('bye');
+    const from = getComputedStyle(gal).transform,
+      a = gal.animate([{ transform: from, opacity: getComputedStyle(gal).opacity }, { transform: 'translateY(36px)', opacity: 0 }], { duration: calm ? 0 : 300, easing: 'ease-out', fill: 'both' });
+    if (from !== 'none') a.effect.setKeyframes([{ transform: from, opacity: getComputedStyle(gal).opacity }, { transform: `translateY(${new DOMMatrix(from).f + 60}px)`, opacity: 0 }]);
+    const end = (bye = () => {
+      if (bye !== end) return;
+      bye = null;
+      gal.close();
+      a.cancel();
+      gal.classList.remove('bye');
+      gal.style.transform = gal.style.opacity = '';
+      say();
+    });
+    a.finished.then(end, () => {});
     $('openGal').focus({ preventScroll: true });
   };
 
@@ -304,7 +345,6 @@
     mem(s);
     sync(s);
   };
-  let when = 0;
   const up = () => {
     if (performance.now() - when < 320) return false; // 连点两下，只退一层
     when = performance.now();
@@ -315,38 +355,43 @@
     return true;
   };
   addEventListener('popstate', (e) => sync(e.state));
-  $('openGal').onclick = () => nav({ gal: -1 });
-  $('galHome').onclick = up;
-  $('galBack').onclick = up;
+  // 页头：点“收藏馆”进来，再点退一层；点“云山塔罗”直接离开
+  $('openGal').onclick = () => (gal.open && !bye ? up() : nav({ gal: -1 }));
+  name.addEventListener('click', () => {
+    if (!gal.open || bye) return;
+    if (own) {
+      own = past = [];
+      leave();
+    } else history.go(at >= 0 ? -2 : -1);
+  });
 
   // —— 单张里的操作
-  $('galPrev').onclick = () => step(-1);
-  $('galNext').onclick = () => step(1);
   $('galUp').onclick = () => turn(false);
   $('galDown').onclick = () => turn(true);
   addEventListener(
     'keydown',
     (e) => {
-      if (!gal.open || e.isComposing) return;
+      if (!gal.open || bye || e.isComposing) return;
       e.stopPropagation(); // 后面牌桌的快捷键这时不该响应
       if (e.key === 'Escape') {
+        e.preventDefault();
+        return up();
+      }
+      if (e.target === fig && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
         return up();
       }
       const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
       if (!d || at < 0 || e.altKey || e.metaKey || e.ctrlKey) return; // Alt 加左箭头是浏览器自己的返回
       e.preventDefault();
-      if (e.target.closest?.('#galSeg')) {
-        turn(d > 0);
-        $(d > 0 ? 'galDown' : 'galUp').focus();
-      } else step(d);
+      go(at + d);
     },
     true,
   );
-  // 横着拖换牌，往下拉收回去；点旁边露出来的那张，就换到那张
+  // 横着拨换牌，往下拉放回去；点旁边的牌就换到那张，点正中的牌或空处也是放回去
   let g = null;
   fig.onpointerdown = (e) => {
-    if (g || e.button > 0 || one.classList.contains('out')) return;
+    if (g || e.button > 0 || one.classList.contains('out') || performance.now() - when < 320) return; // 刚拿起来的那一下连点不算
     flying?.();
     halt();
     fig.setPointerCapture(e.pointerId);
@@ -385,36 +430,82 @@
     if (dir === 'y' && pull < 1) one.classList.remove('pull');
     if (!dir) {
       const r = track.getBoundingClientRect(),
-        d = e.clientX < r.x ? -1 : e.clientX > r.right ? 1 : 0;
-      return step(d);
+        w = gap(),
+        x = (e.clientX - r.x - r.width / 2) / w,
+        d = Math.round(x),
+        hit = e.clientY > r.y && e.clientY < r.bottom && Math.abs(x - d) * w < r.width / 2 && at + d >= 0 && at + d < 78;
+      if (d && hit) return go(at + d);
+      if (!up()) settle();
+      return;
     }
     if (dir === 'x') {
-      const go = pos - p;
-      return step(!still && Math.abs(v) > 0.35 ? -Math.sign(v) : Math.abs(go) > 0.25 ? Math.sign(go) : 0);
+      const f = still ? 0 : (-v * 190) / gap(), // 甩得快就多滑几张
+        to = Math.round(pos + f),
+        one = Math.abs(pos - p) > 0.2 || Math.abs(f) > 0.25 ? Math.sign(pos - p) : 0;
+      return go(to === Math.round(p) ? Math.round(p) + one : to);
     }
     if (pull > 110 || (!still && v > 0.6 && pull > 24)) if (up()) return;
     settle();
   };
   fig.onpointerup = drop;
   fig.onpointercancel = drop;
-  // 触控板横划
-  let wx = 0,
-    wt = 0;
+  one.onclick = (e) => {
+    if (!e.target.closest('#galFig,#galTxt')) up();
+  };
+  // 滚轮和触控板：牌跟着走，停下来就近对正
+  let wt = 0,
+    w0 = null;
   one.addEventListener(
     'wheel',
     (e) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      const T = $('galTxt');
+      if (at < 0 || flying || e.ctrlKey || (T.contains(e.target) && T.scrollHeight > T.clientHeight + 1)) return;
       e.preventDefault();
-      const n = performance.now();
-      if (n - wt < 420) return;
-      wx += e.deltaX;
-      if (Math.abs(wx) < 50) return;
-      step(Math.sign(wx));
-      wx = 0;
-      wt = n;
+      halt();
+      w0 ??= at;
+      const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 30 : 1);
+      pos = Math.min(77.2, Math.max(-0.2, pos + Math.max(-0.6, Math.min(0.6, d / gap()))));
+      draw();
+      clearTimeout(wt);
+      wt = setTimeout(() => {
+        const s = w0,
+          m = pos - s;
+        w0 = null;
+        if (at >= 0) go(Math.round(pos) === s && Math.abs(m) > 0.12 ? s + Math.sign(m) : Math.round(pos));
+      }, 110);
     },
     { passive: false },
   );
+  // 全部牌已经在最上面了还往下拉：整面跟着手下来，拉够了就离开
+  let t0 = null;
+  list.addEventListener('touchstart', (e) => (t0 = e.touches.length === 1 && list.scrollTop <= 0 && !bye ? { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0 } : null), { passive: true });
+  list.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!t0) return;
+      const y = e.touches[0].clientY - t0.y;
+      if (!t0.d && (y < 6 || Math.abs(e.touches[0].clientX - t0.x) > y || list.scrollTop > 0)) {
+        if (y < -4) t0 = null;
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      t0.d = Math.max(1, y);
+      gal.style.transform = `translateY(${t0.d * 0.55}px)`;
+      gal.style.opacity = Math.max(0.35, 1 - t0.d / 420);
+    },
+    { passive: false },
+  );
+  const letgo = (e) => {
+    const d = t0?.d;
+    t0 = null;
+    if (!d) return;
+    if (e.type === 'touchend' && d > 130 && up()) return;
+    const from = { transform: gal.style.transform, opacity: gal.style.opacity };
+    gal.style.transform = gal.style.opacity = '';
+    if (!calm) gal.animate([from, { transform: 'none', opacity: 1 }], { duration: 320, easing: EASE });
+  };
+  list.addEventListener('touchend', letgo);
+  list.addEventListener('touchcancel', letgo);
   addEventListener('resize', () => at >= 0 && !flying && draw());
 
   if (history.state?.gal != null) sync(history.state); // 看着收藏馆时刷新，还停在原处
